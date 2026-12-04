@@ -1,0 +1,13 @@
+from __future__ import annotations
+
+from klyro_database import Model
+from sqlalchemy import String
+from sqlalchemy.orm import Mapped, mapped_column
+
+
+class __CLASS_NAME__(Model):
+    """ORM model mapped to the __TABLE_NAME__ table."""
+
+    __tablename__ = "__TABLE_NAME__"
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False)

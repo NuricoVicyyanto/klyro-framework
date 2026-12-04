@@ -1,0 +1,11 @@
+from __future__ import annotations
+
+from klyro import Controller, JSONResponse, Request
+
+
+class __CLASS_NAME__(Controller):
+    """HTTP controller."""
+
+    async def index(self, request: Request) -> JSONResponse:
+        """Return a basic JSON response for this controller."""
+        return self.json({"controller": "__CLASS_NAME__", "action": "index"})

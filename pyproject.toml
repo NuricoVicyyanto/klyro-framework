@@ -1,0 +1,71 @@
+[project]
+name = "klyro-workspace"
+version = "0.3.0"
+description = "Klyro framework monorepo (development workspace)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "klyro-core",
+    "klyro-cli",
+    "klyro-database",
+]
+
+[tool.uv.sources]
+klyro-core = { workspace = true }
+klyro-cli = { workspace = true }
+klyro-database = { workspace = true }
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "mypy>=1.13.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "packages/klyro-core/tests",
+    "packages/klyro-cli/tests",
+    "packages/klyro-database/tests",
+    "tests",
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["packages/klyro-core/src", "packages/klyro-cli/src", "packages/klyro-database/src"]
+extend-exclude = ["packages/klyro-cli/src/klyro_cli/templates", "packages/klyro-database/src/klyro_database/templates"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "ASYNC", "PT"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["PT011", "PT012"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["packages/klyro-core/src", "packages/klyro-cli/src", "packages/klyro-database/src"]
+exclude = ["packages/klyro-cli/src/klyro_cli/templates", "packages/klyro-database/src/klyro_database/templates"]
+show_error_codes = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["dotenv", "dotenv.*", "uvicorn", "uvicorn.*"]
+ignore_missing_imports = true

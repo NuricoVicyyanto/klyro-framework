@@ -1,0 +1,13 @@
+from __future__ import annotations
+
+from klyro import ServiceProvider
+
+
+class __CLASS_NAME__(ServiceProvider):
+    """Application service provider."""
+
+    def register(self) -> None:
+        """Bind application services."""
+
+    def boot(self) -> None:
+        """Run after every provider has registered."""

@@ -1,0 +1,11 @@
+from __future__ import annotations
+
+from klyro import NextHandler, Request, Response
+
+
+class __CLASS_NAME__:
+    """HTTP middleware."""
+
+    async def handle(self, request: Request, call_next: NextHandler) -> Response:
+        """Process the request and delegate to the next handler."""
+        return await call_next(request)

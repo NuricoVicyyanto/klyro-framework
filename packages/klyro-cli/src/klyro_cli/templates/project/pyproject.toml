@@ -1,0 +1,43 @@
+[project]
+name = "__PROJECT_NAME__"
+version = "0.3.0"
+description = "A Klyro application"
+requires-python = ">=3.11"
+dependencies = [
+    "klyro-core>=0.3.0,<0.4.0",
+    "klyro-cli>=0.3.0,<0.4.0",
+    "klyro-database>=0.3.0,<0.4.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "mypy>=1.13.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["database/migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "ASYNC", "PT"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "bootstrap", "config", "routes"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["app", "bootstrap", "config", "routes", "tests", "database/seeders"]
+
+__KLYRO_SOURCES__
