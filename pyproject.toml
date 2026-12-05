@@ -1,6 +1,6 @@
 [project]
 name = "klyro-workspace"
-version = "0.3.0"
+version = "0.5.1"
 description = "Klyro framework monorepo (development workspace)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -9,12 +9,16 @@ dependencies = [
     "klyro-core",
     "klyro-cli",
     "klyro-database",
+    "klyro-infrastructure",
+    "klyro-security",
 ]
 
 [tool.uv.sources]
 klyro-core = { workspace = true }
 klyro-cli = { workspace = true }
 klyro-database = { workspace = true }
+klyro-infrastructure = { workspace = true }
+klyro-security = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -24,10 +28,17 @@ package = false
 
 [dependency-groups]
 dev = [
+    "aioboto3>=13,<16",
+    "arq>=0.26,<1",
+    "bandit>=1.7.10",
+    "fakeredis>=2.30,<3",
     "httpx>=0.28.0",
     "mypy>=1.13.0",
+    "opentelemetry-sdk>=1.30,<2",
+    "pip-audit>=2.7.3",
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
+    "redis>=5,<7",
     "ruff>=0.8.0",
 ]
 
@@ -36,6 +47,8 @@ testpaths = [
     "packages/klyro-core/tests",
     "packages/klyro-cli/tests",
     "packages/klyro-database/tests",
+    "packages/klyro-infrastructure/tests",
+    "packages/klyro-security/tests",
     "tests",
 ]
 asyncio_mode = "auto"
@@ -45,7 +58,7 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["packages/klyro-core/src", "packages/klyro-cli/src", "packages/klyro-database/src"]
+src = ["packages/klyro-core/src", "packages/klyro-cli/src", "packages/klyro-database/src", "packages/klyro-infrastructure/src", "packages/klyro-security/src"]
 extend-exclude = ["packages/klyro-cli/src/klyro_cli/templates", "packages/klyro-database/src/klyro_database/templates"]
 
 [tool.ruff.lint]
@@ -61,11 +74,11 @@ docstring-code-format = true
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["packages/klyro-core/src", "packages/klyro-cli/src", "packages/klyro-database/src"]
+files = ["packages/klyro-core/src", "packages/klyro-cli/src", "packages/klyro-database/src", "packages/klyro-infrastructure/src", "packages/klyro-security/src"]
 exclude = ["packages/klyro-cli/src/klyro_cli/templates", "packages/klyro-database/src/klyro_database/templates"]
 show_error_codes = true
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-module = ["dotenv", "dotenv.*", "uvicorn", "uvicorn.*"]
+module = ["aiofiles", "aiofiles.*", "aioboto3", "aioboto3.*", "apscheduler", "apscheduler.*", "argon2", "argon2.*", "dotenv", "dotenv.*", "uvicorn", "uvicorn.*"]
 ignore_missing_imports = true

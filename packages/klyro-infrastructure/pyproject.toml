@@ -1,0 +1,47 @@
+[project]
+name = "klyro-infrastructure"
+version = "0.5.1"
+description = "Klyro enterprise infrastructure: cache, queues, events, storage, scheduling, and observability"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Klyro contributors" }]
+keywords = ["web", "framework", "asgi", "cache", "queue", "storage", "scheduler"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: AsyncIO",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "aiofiles>=24.1,<26",
+    "apscheduler>=3.10,<4",
+    "klyro-core",
+    "pydantic>=2.9,<3",
+]
+
+[project.optional-dependencies]
+redis = ["redis>=5,<7"]
+queue = ["arq>=0.26,<1", "redis>=5,<7"]
+s3 = ["aioboto3>=13,<16"]
+otel = ["opentelemetry-api>=1.30,<2", "opentelemetry-sdk>=1.30,<2"]
+all = [
+    "aioboto3>=13,<16",
+    "arq>=0.26,<1",
+    "opentelemetry-api>=1.30,<2",
+    "opentelemetry-sdk>=1.30,<2",
+    "redis>=5,<7",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/klyro_infrastructure"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/klyro_infrastructure", "README.md"]

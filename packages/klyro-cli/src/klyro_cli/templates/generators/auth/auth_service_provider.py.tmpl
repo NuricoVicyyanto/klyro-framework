@@ -1,0 +1,10 @@
+from __future__ import annotations
+
+from klyro_database import DatabaseServiceProvider
+from klyro_security import SecurityServiceProvider
+
+
+class AuthServiceProvider(SecurityServiceProvider):
+    """Register Klyro security services for this application."""
+
+    dependencies = (DatabaseServiceProvider,)

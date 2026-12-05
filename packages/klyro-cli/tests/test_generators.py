@@ -41,6 +41,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         ),
         ("exception", "payment", "app/exceptions/payment_exception.py", "PaymentException"),
         ("model", "note", "app/models/note.py", "Note"),
+        ("policy", "user", "app/policies/user_policy.py", "UserPolicy"),
     ],
 )
 def test_generator_commands_create_valid_files(
@@ -155,6 +156,7 @@ def test_name_helpers() -> None:
         "provider",
         "exception",
         "model",
+        "policy",
     }
 
 
@@ -163,3 +165,39 @@ def test_project_root_discovery_uses_nearest_project(project: Path) -> None:
     nested.mkdir(exist_ok=True)
 
     assert locate_project_root(nested / "file.py") == project
+
+
+def test_make_auth_generates_scaffold_and_protects_files(project: Path) -> None:
+    first = runner.invoke(cli, ["make:auth"])
+    second = runner.invoke(cli, ["make:auth"])
+
+    assert first.exit_code == 0, first.output
+    for relative in (
+        "config/security.py",
+        "app/models/user.py",
+        "app/models/security.py",
+        "app/providers/auth_service_provider.py",
+        "app/policies/user_policy.py",
+    ):
+        path = project / relative
+        assert path.is_file(), relative
+        compile(path.read_text(encoding="utf-8"), str(path), "exec")
+        assert relative in first.output
+
+    assert second.exit_code != 0
+    assert "already exist" in second.output
+    assert "--force" in second.output
+
+    forced = runner.invoke(cli, ["make:auth", "--force"])
+    assert forced.exit_code == 0, forced.output
+    assert "Updated config/security.py" in forced.output
+
+
+def test_make_policy_generates_valid_policy(project: Path) -> None:
+    result = runner.invoke(cli, ["make:policy", "PostPolicy"])
+
+    assert result.exit_code == 0, result.output
+    path = project / "app/policies/post_policy.py"
+    source = path.read_text(encoding="utf-8")
+    assert "class PostPolicy(Policy)" in source
+    compile(source, str(path), "exec")

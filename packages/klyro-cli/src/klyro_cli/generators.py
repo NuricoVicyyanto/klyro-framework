@@ -9,10 +9,12 @@ from pathlib import Path
 
 __all__ = [
     "GENERATOR_SPECS",
+    "AuthScaffold",
     "GeneratedArtifact",
     "GeneratorError",
     "GeneratorSpec",
     "generate",
+    "generate_auth",
     "locate_project_root",
     "to_pascal_case",
     "to_snake_case",
@@ -35,6 +37,18 @@ class GeneratorSpec:
     suffix: str
     template: str
     hint: str
+
+
+@dataclass(frozen=True, slots=True)
+class AuthScaffold:
+    """The generated authentication scaffold files."""
+
+    artifacts: tuple[GeneratedArtifact, ...]
+    overwritten: bool
+
+    @property
+    def paths(self) -> tuple[str, ...]:
+        return tuple(artifact.relative_path for artifact in self.artifacts)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +111,26 @@ GENERATOR_SPECS: dict[str, GeneratorSpec] = {
         template="model.py.tmpl",
         hint="Create a migration with klyro make:migration create_{table_name}_table.",
     ),
+    "policy": GeneratorSpec(
+        kind="policy",
+        directory="app/policies",
+        suffix="Policy",
+        template="policy.py.tmpl",
+        hint="Register with app.container.resolve(AuthorizationManager).policy({class_name}).",
+    ),
 }
+
+_AUTH_FILES: tuple[tuple[str, str, str], ...] = (
+    ("config/security.py", "auth/config_security.py.tmpl", "SecurityConfig"),
+    ("app/models/user.py", "auth/user_model.py.tmpl", "User"),
+    ("app/models/security.py", "auth/security_models.py.tmpl", "SecurityModels"),
+    (
+        "app/providers/auth_service_provider.py",
+        "auth/auth_service_provider.py.tmpl",
+        "AuthServiceProvider",
+    ),
+    ("app/policies/user_policy.py", "policy.py.tmpl", "UserPolicy"),
+)
 
 
 def _words(value: str) -> list[str]:
@@ -162,12 +195,16 @@ def _table_name(class_name: str) -> str:
     return f"{base}s"
 
 
-def _render(spec: GeneratorSpec, class_name: str) -> str:
-    resource = files("klyro_cli").joinpath("templates", "generators", spec.template)
+def _render_template(template: str, class_name: str = "") -> str:
+    resource = files("klyro_cli").joinpath("templates", "generators", template)
     source = resource.read_text(encoding="utf-8")
     return source.replace("__CLASS_NAME__", class_name).replace(
-        "__TABLE_NAME__", _table_name(class_name)
+        "__TABLE_NAME__", _table_name(class_name) if class_name else ""
     )
+
+
+def _render(spec: GeneratorSpec, class_name: str) -> str:
+    return _render_template(spec.template, class_name)
 
 
 def _write_atomic(path: Path, source: str) -> None:
@@ -232,3 +269,49 @@ def generate(
         overwritten=overwritten,
         hint=spec.hint.format(class_name=class_name, table_name=_table_name(class_name)),
     )
+
+
+def generate_auth(
+    *,
+    project_root: str | Path | None = None,
+    force: bool = False,
+) -> AuthScaffold:
+    """Generate a minimal authentication scaffold without overwriting by default."""
+    root = locate_project_root(project_root)
+    targets = [
+        (root / relative, template, class_name) for relative, template, class_name in _AUTH_FILES
+    ]
+    preexisting = {target for target, _, _ in targets if target.exists()}
+    existing = [target.relative_to(root).as_posix() for target in preexisting]
+    if existing and not force:
+        joined = ", ".join(sorted(existing))
+        raise GeneratorError(
+            f"Auth scaffold files already exist: {joined}; use --force to overwrite"
+        )
+
+    rendered: list[tuple[Path, str, str]] = []
+    for target, template, class_name in targets:
+        source = _render_template(template, class_name)
+        try:
+            compile(source, str(target), "exec")
+        except SyntaxError as exc:
+            raise GeneratorError(f"Generated source for {target.name} is invalid: {exc}") from exc
+        rendered.append((target, source, class_name))
+
+    artifacts: list[GeneratedArtifact] = []
+    for target, source, class_name in rendered:
+        try:
+            _write_atomic(target, source)
+        except OSError as exc:
+            raise GeneratorError(f"Could not write {target}: {exc}") from exc
+        artifacts.append(
+            GeneratedArtifact(
+                kind="auth",
+                path=target,
+                project_root=root,
+                class_name=class_name,
+                overwritten=target in preexisting,
+                hint="Register AuthServiceProvider from app.providers at bootstrap.",
+            )
+        )
+    return AuthScaffold(artifacts=tuple(artifacts), overwritten=bool(existing))

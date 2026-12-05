@@ -137,7 +137,8 @@ class ConfigurationLoader:
         sys.modules[module_name] = module
         try:
             code = compile(source, str(path), "exec")
-            exec(code, module.__dict__)
+            # Config modules are trusted application source, not user input.
+            exec(code, module.__dict__)  # nosec B102
         except Exception as exc:
             raise ConfigurationError(
                 f"Configuration module {path} failed to import: {type(exc).__name__}: {exc}"

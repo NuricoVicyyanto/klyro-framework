@@ -1,6 +1,6 @@
 # __PROJECT_NAME__
 
-A Klyro 0.3.0 application.
+A Klyro 0.5.1 application.
 
 ## Requirements
 
@@ -24,17 +24,18 @@ page. JSON is available at `/api`, with a database-backed health check at
 app/
   controllers/    HTTP controllers
   exceptions/     Application exceptions
-  middleware/     HTTP middleware
+  middleware/     HTTP middleware examples
   models/         SQLAlchemy ORM models
   providers/      Service providers
   services/       Application services
 bootstrap/        Application factory and ASGI entry point
 config/           Namespaced configuration modules
 database/         Migrations and seeders
-resources/        Application resources
+resources/        Views and application resources
 routes/           Route registration
 storage/          Local application storage
 tests/            Application tests
+app/schedules.py  Recurring task registration
 ```
 
 ## Routes
@@ -115,6 +116,43 @@ non-interactive approval. Production destructive migrations require `--force`.
 PostgreSQL and MySQL URLs are implemented through `asyncpg` and `aiomysql`
 extras. They are only certified when the corresponding integration tests are run
 against live services. SQLite is the default tested target.
+
+## Infrastructure
+
+The generated application registers `InfrastructureServiceProvider`:
+
+- cache: memory by default; Redis via `CACHE_DRIVER=redis` and `REDIS_URL`
+- queue: memory by default; Redis/arq via `QUEUE_DRIVER=redis`
+- storage: local filesystem under `storage/app`; S3-compatible disks can be added
+- scheduler: register tasks in `app/schedules.py`
+- observability: request/correlation headers, metrics, health registry, optional tracing
+
+```bash
+uv run klyro cache:clear
+uv run klyro queue:work --once
+uv run klyro queue:failed
+uv run klyro schedule:list
+```
+
+The in-memory queue is process-local. Use Redis for jobs shared between web and
+worker processes. Redis, S3, and tracing are optional extras and are not claimed
+as live-tested unless their services are configured.
+
+## Authentication and authorization
+
+Run `uv run klyro make:auth` to create `config/security.py`, a minimal User
+model, `AuthServiceProvider`, and `UserPolicy`. Then create a migration for the
+User/security tables and let provider discovery register the auth provider.
+
+```bash
+uv run klyro make:policy UserPolicy
+uv run klyro make:middleware AuthMiddleware
+```
+
+Argon2id hashing, session/API-token authentication, password reset, RBAC,
+policies, CSRF, CORS, rate limiting, and audit events come from
+`klyro-security`. Session and rate-limit stores are memory-backed by default;
+use Redis for multiple processes. In-memory stores are not distributed.
 
 ## Environment
 

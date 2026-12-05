@@ -80,9 +80,10 @@ Application.start()           -> startup hooks, then boot() in dependency order
 Application.shutdown()        -> existing shutdown hooks and container cleanup
 ```
 
-Klyro v0.3.0 does not add a provider-specific shutdown method. Providers that own
-resources can register `app.on_shutdown(...)` or container close hooks in
-`boot()`.
+Klyro v0.5.1 does not add a provider-specific shutdown method. Providers that
+own resources can register `app.on_shutdown(...)` or container close hooks in
+`register()`/`boot()`. `InfrastructureServiceProvider` uses this to start cache,
+queue, and storage resources during `boot()` and close them on shutdown.
 
 ## Limitations
 

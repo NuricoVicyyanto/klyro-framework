@@ -1,0 +1,39 @@
+[project]
+name = "klyro-security"
+version = "0.5.1"
+description = "Klyro authentication, authorization, sessions, and web security"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Klyro contributors" }]
+keywords = ["web", "framework", "asgi", "authentication", "authorization", "security"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: AsyncIO",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "argon2-cffi>=23.1,<26",
+    "klyro-core",
+    "klyro-database",
+    "klyro-infrastructure",
+    "pydantic>=2.9,<3",
+    "sqlalchemy>=2.0,<3",
+]
+
+[project.optional-dependencies]
+redis = ["redis>=5,<7"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/klyro_security"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/klyro_security", "README.md"]

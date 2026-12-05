@@ -4,8 +4,9 @@ from pathlib import Path
 
 from klyro import Application, ConfigurationLoader, Environment, discover_providers
 from klyro_database import DatabaseServiceProvider
+from klyro_infrastructure import InfrastructureServiceProvider, ScheduleRegistry
 
-from app.middleware.request_id import RequestIdMiddleware
+from app.schedules import register_schedules
 from routes.web import register_routes
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -30,8 +31,9 @@ def create_app() -> Application:
     application.register_providers(
         DatabaseServiceProvider,
         *discover_providers("app.providers"),
+        InfrastructureServiceProvider,
     )
-    application.add_middleware(RequestIdMiddleware())
+    register_schedules(application.container.resolve(ScheduleRegistry))
     register_routes(application)
     return application
 

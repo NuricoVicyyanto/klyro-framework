@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import os
+
+
+CONFIG: dict[str, object] = {
+    "enabled": os.getenv("SECURITY_ENABLED", "true"),
+    "user_model": "app.models.user.User",
+    "user_id_field": "id",
+    "user_identifier_field": "email",
+    "user_password_field": "password_hash",
+    "user_active_field": "is_active",
+    "tokens": {
+        "store": os.getenv("TOKEN_STORE", "memory"),
+        "default_lifetime": os.getenv("TOKEN_LIFETIME", str(30 * 24 * 3600)),
+    },
+    "session": {
+        "driver": os.getenv("SESSION_DRIVER", "memory"),
+        "cookie_name": os.getenv("SESSION_COOKIE", "klyro_session"),
+        "cookie_secure": os.getenv("SESSION_SECURE", "false"),
+        "cookie_httponly": "true",
+        "cookie_same_site": os.getenv("SESSION_SAME_SITE", "lax"),
+        "lifetime": os.getenv("SESSION_LIFETIME", "7200"),
+        "idle_timeout": os.getenv("SESSION_IDLE_TIMEOUT", "1800"),
+        "redis_url": os.getenv("REDIS_URL") or None,
+    },
+    "reset": {
+        "store": os.getenv("RESET_STORE", "memory"),
+        "lifetime": os.getenv("RESET_LIFETIME", "1800"),
+        "redis_url": os.getenv("REDIS_URL") or None,
+    },
+    "csrf": {
+        "enabled": os.getenv("CSRF_ENABLED", "true"),
+        "header_name": os.getenv("CSRF_HEADER", "x-csrf-token"),
+    },
+    "cors": {
+        "allowed_origins": tuple(
+            origin.strip()
+            for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+            if origin.strip()
+        ),
+        "allow_credentials": os.getenv("CORS_ALLOW_CREDENTIALS", "false"),
+    },
+    "rate_limit": {
+        "enabled": os.getenv("RATE_LIMIT_ENABLED", "true"),
+        "driver": os.getenv("RATE_LIMIT_DRIVER", "memory"),
+        "limit": os.getenv("RATE_LIMIT", "120"),
+        "window": os.getenv("RATE_LIMIT_WINDOW", "60"),
+        "login_limit": os.getenv("LOGIN_RATE_LIMIT", "5"),
+        "login_window": os.getenv("LOGIN_RATE_WINDOW", "300"),
+        "redis_url": os.getenv("REDIS_URL") or None,
+    },
+    "trusted_hosts": tuple(
+        host.strip() for host in os.getenv("TRUSTED_HOSTS", "").split(",") if host.strip()
+    ),
+    "trusted_proxies": tuple(
+        proxy.strip() for proxy in os.getenv("TRUSTED_PROXIES", "").split(",") if proxy.strip()
+    ),
+}
+
+
+ENVIRONMENTS: dict[str, dict[str, object]] = {
+    "testing": {
+        "session": {"driver": "memory", "cookie_secure": "false"},
+        "tokens": {"store": "memory"},
+        "rate_limit": {"driver": "memory"},
+    },
+    "production": {
+        "session": {"cookie_secure": "true", "cookie_same_site": "lax"},
+        "csrf": {"enabled": "true"},
+        "rate_limit": {"enabled": "true"},
+    },
+}

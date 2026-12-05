@@ -1,4 +1,4 @@
-# Klyro Architecture — v0.3.0
+# Klyro Architecture — v0.5.1
 
 ## 1. Goals
 
@@ -6,19 +6,24 @@ Klyro is an independent, modular, enterprise-oriented Python web framework with 
 convention-driven developer experience. It is built on ASGI and mature Python
 infrastructure rather than reimplementing low-level technology.
 
-Version 0.3.0 builds on the v0.2.0 application architecture with:
+Version 0.5.1 builds on the v0.3.0 application and database architecture with:
 
-- async SQLAlchemy 2.x database engines and named connections;
-- declarative ORM models, relationships, and serialization;
-- a parameterized async query builder;
-- explicit sessions, transactions, and nested savepoints;
-- a schema builder;
-- Alembic migrations with destructive-operation safety;
-- seeder discovery and deterministic factories.
+- async cache stores with TTL, namespaces, and atomic increments;
+- background jobs, workers, retries, delays, timeouts, and failed-job tooling;
+- async event listeners, subscribers, discovery, and queued listeners;
+- local and S3-compatible storage with streaming and safe path handling;
+- interval/daily/weekly/monthly schedules with overlap prevention and locks;
+- structured logging, request/correlation IDs, metrics, health checks, error
+  reporting, and optional OpenTelemetry tracing;
+- explicit infrastructure provider lifecycle and CLI operations;
+- the v0.4 security scope: Argon2id authentication, sessions, hashed API tokens,
+  password reset, deny-by-default RBAC/policies, CSRF, CORS, rate limiting,
+  security headers, trusted hosts/proxies, and audit events.
 
-Deliberate non-goals: authentication, queues, caching, schedulers, user sessions,
-templating, and WebSockets. Database ORM/migrations are now in scope through the
-separate `klyro-database` package.
+Deliberate non-goals: OAuth2/OIDC/SAML/MFA/SSO, a mail server, frontend/template
+engines, WebSockets, database replication, Kubernetes orchestration, and a custom
+queue broker. Database ORM/migrations remain in `klyro-database`; infrastructure
+lives in `klyro-infrastructure`; security lives in `klyro-security`.
 
 ## 2. Package Boundaries
 
@@ -65,6 +70,30 @@ klyro-framework/                    uv workspace (development only)
 │           ├── factories.py        Deterministic factories
 │           ├── provider.py         Application database lifecycle provider
 │           └── templates/          Async Alembic environment templates
+│   ├── klyro-infrastructure/       distribution: klyro-infrastructure
+│   │   └── src/klyro_infrastructure/
+│   │       ├── cache.py            Memory, Redis, null stores and namespaces
+│   │       ├── queue.py            Jobs, workers, failed-job tooling
+│   │       ├── events.py           Listeners, subscribers, queued events
+│   │       ├── storage.py          Local and S3-compatible disks
+│   │       ├── scheduler.py        Triggers, runner, memory/Redis locks
+│   │       ├── observability.py    Logging, metrics, health, tracing, middleware
+│   │       ├── config.py           Pydantic infrastructure settings
+│   │       ├── provider.py         Container registration and lifecycle
+│   │       └── exceptions.py       Infrastructure exception hierarchy
+│   └── klyro-security/             distribution: klyro-security
+│       └── src/klyro_security/
+│           ├── auth.py             Guards, authentication manager, Auth facade
+│           ├── passwords.py        Argon2id hashing off the event loop
+│           ├── sessions.py         Memory/Redis session stores and cookies
+│           ├── tokens.py           Hashed API tokens and revocation
+│           ├── authorization.py    RBAC stores, gates, policies
+│           ├── reset.py            Password reset lifecycle
+│           ├── middleware.py       Session/auth/CSRF/CORS/headers/rate middleware
+│           ├── rate_limit.py       Memory/Redis fixed-window limiters
+│           ├── events.py           Security audit events
+│           ├── models.py           API token and RBAC SQLAlchemy models
+│           └── provider.py         Security service registration and lifecycle
 ├── tests/integration/              Cross-package and acceptance tests
 ├── docs/                           Architecture and developer guides
 ├── pyproject.toml                  Workspace, shared dev tooling
@@ -84,13 +113,23 @@ klyro-cli ──> klyro-core ──> ASGI protocol (types only)
      │                        ├──> aiosqlite (base SQLite)
      │                        ├──> asyncpg (optional PostgreSQL)
      │                        └──> aiomysql (optional MySQL)
+     ├──> klyro-infrastructure ──> aiofiles, APScheduler, Pydantic
+     │                            ├──> redis (optional cache/locks)
+     │                            ├──> arq (optional Redis queue)
+     │                            ├──> aioboto3 (optional S3 storage)
+     │                            └──> OpenTelemetry (optional tracing)
+     ├──> klyro-security ──> argon2-cffi, Pydantic, SQLAlchemy
+     │                       ├──> klyro-database (generic user/token/RBAC providers)
+     │                       ├──> klyro-infrastructure (audit events)
+     │                       └──> redis (optional sessions/rate limits/reset tokens)
      ├──> uvicorn (development server)
      └──> click (CLI)
 ```
 
-`klyro-core` never imports SQLAlchemy, Alembic, or a database driver. HTTP
-abstractions never import a server implementation. `Application` remains a plain
-ASGI callable.
+`klyro-core` never imports SQLAlchemy, Alembic, Redis, APScheduler, aioboto3, or
+a database driver. `klyro-infrastructure` depends on the core contracts but never
+imports application business logic. HTTP abstractions never import a server
+implementation. `Application` remains a plain ASGI callable.
 
 ## 3. Application Kernel
 
@@ -207,7 +246,65 @@ ASGI callable.
 - `Factory` provides deterministic sequences, seeded randomness, overrides,
   batch counts, `make()`, and async `create()`.
 
-## 8. CLI
+## 8. Infrastructure
+
+- `klyro-infrastructure` owns cache, queue, events, storage, scheduler, and
+  observability adapters. Core remains free of these dependencies.
+- `InfrastructureServiceProvider` creates instance-local managers, registers
+  them in the container, starts resources during boot, and closes them on
+  shutdown in reverse dependency order.
+- Cache values are JSON-serialized, namespaced, and support TTL, existence,
+  deletion, namespace clearing, and atomic increments. In-memory stores use an
+  `asyncio` lock.
+- Queue payloads are JSON only. `JobRegistry` rejects unregistered job keys.
+  Workers enforce retries, delays, timeouts, failed-job storage, retry/flush, and
+  graceful stop. No request, session, or ORM objects cross a job boundary.
+- Events are instance-local. Listeners may be sync or async, ordered by priority,
+  discovered from packages, or routed through the queue. Queued listeners
+  serialize the event payload and never capture live objects.
+- Storage keys are confined to the configured local root with traversal checks.
+  Byte/stream uploads enforce limits and use temporary files for atomic writes.
+  S3-compatible disks return presigned URLs and leave access control to the
+  bucket.
+- Scheduler tasks use APScheduler triggers with explicit timezones. Overlap is
+  prevented by `max_instances=1`, coalescing, and an in-memory or Redis lock.
+  Failures are logged/reported without stopping other schedules.
+- Observability adds request/correlation IDs, structured JSON logs, validated
+  metric names/labels, health/readiness callbacks, error reporting, and optional
+  OpenTelemetry tracing. Default tracing is a no-op.
+- Redis, S3, and OpenTelemetry adapters are optional. The default suite certifies
+  in-memory/local behavior only; live services are never assumed to be available.
+
+## 9. Security
+
+- `klyro-security` owns authentication, sessions, API tokens, password reset,
+  RBAC, policies, and web-security middleware. The core kernel stays free of
+  Argon2, SQLAlchemy, Redis, and application User models.
+- `SecurityServiceProvider` registers authentication/session/token/RBAC/reset
+  services, installs configurable middleware, and closes shared stores on
+  shutdown. A custom `UserProvider` or configured dotted User model bridges the
+  application ORM without hard-coded columns.
+- Argon2id hashing and verification run in worker threads. Password checks use a
+  dummy hash for unknown identifiers to reduce timing differences.
+- Sessions are server-side, random, regenerated after login, expire by absolute
+  and idle limits, and are invalidated on logout/password change. Cookies are
+  HttpOnly, SameSite=Lax by default, and Secure on HTTPS or in production.
+- API and password-reset tokens are random; only SHA-256 hashes are stored.
+  API tokens support expiry, per-user revocation, and last-use tracking.
+- Authorization is deny-by-default. Permissions come from RBAC roles; gates and
+  resource policies may grant or deny explicitly. Policies are authoritative for
+  their resource. Authorization middleware checks rules before route handlers.
+- CSRF is session-backed and enabled by default. CORS requires explicit origins
+  and rejects wildcard plus credentials. Rate limiting uses a shared-store
+  abstraction. Security headers, trusted hosts, trusted proxies, safe redirects,
+  and login brute-force limits are included.
+- Security audit events use the infrastructure dispatcher and never contain
+  passwords, raw tokens, session identifiers, or cookie values.
+- OAuth2/OIDC/SAML/MFA/SSO and mail delivery are explicitly out of scope.
+  In-memory stores are process-local; database token/RBAC tables require
+  application migrations. No production security certification is claimed.
+
+## 10. CLI
 
 - `CommandRegistry` remains instance-local and duplicate-safe.
 - `build_cli(registry)` creates isolated command sets for tests/embedders.
@@ -219,9 +316,17 @@ ASGI callable.
 - `make:model` writes models under `app/models`.
 - `make:migration` autogenerates by default; `--no-autogenerate` creates an empty
   revision.
+- `make:policy` writes deny-by-default policy classes under `app/policies`.
+- `make:auth` writes `config/security.py`, a User model, an auth provider, and a
+  User policy; every file is protected unless `--force` is supplied.
 - Migration commands preserve existing exit-code and error-reporting conventions.
+- Infrastructure commands load the application and resolve registered services:
+  `cache:clear`, `queue:work`, `queue:failed`, `queue:retry`, `queue:flush`,
+  `schedule:run`, and `schedule:list`.
+- `queue:work` handles process signals and closes the application on exit;
+  `schedule:run` runs without an HTTP server.
 
-## 9. Generator Conventions
+## 11. Generator Conventions
 
 | Generator | Directory | Suffix |
 | --- | --- | --- |
@@ -231,12 +336,14 @@ ASGI callable.
 | provider | `app/providers` | `ServiceProvider` |
 | exception | `app/exceptions` | `Exception` |
 | model | `app/models` | none |
+| policy | `app/policies` | `Policy` |
+| auth scaffold | `config`, `app/models`, `app/providers`, `app/policies` | fixed names |
 
 Names accept snake_case, kebab-case, or PascalCase. Existing suffixes are not
 duplicated. Alembic revision files are excluded from generated-project Ruff
 checks; migration `env.py` is checked.
 
-## 10. Testing Strategy
+## 12. Testing Strategy
 
 - Core/CLI unit tests cover existing v0.1/v0.2 contracts.
 - Database unit/integration tests cover:
@@ -249,15 +356,36 @@ checks; migration `env.py` is checked.
   - migrations, status, rollback, reset, fresh, safety guards;
   - seeder discovery/execution/rollback and deterministic factories;
   - app provider lifecycle and request-session isolation.
-- Optional PostgreSQL/MySQL tests run only with explicit service URLs; otherwise
-  they skip.
+- Infrastructure tests cover:
+  - cache TTL, namespaces, invalidation, increments, and serialization errors;
+  - job dispatch, retries, delays, timeouts, failures, and worker shutdown;
+  - event ordering, errors, queued listeners, subscribers, and discovery;
+  - local storage CRUD, streams, upload limits, and path traversal rejection;
+  - scheduler triggers, runtime, failures, and overlap prevention;
+  - JSON logging, correlation contexts, metrics, health, and middleware;
+  - provider registration, health checks, and shutdown cleanup.
+- Security tests cover:
+  - Argon2id hashing/verification/rehash and event-loop responsiveness;
+  - login success/failure, inactive users, brute-force limits, and logout;
+  - session lifecycle, fixation protection, expiration, idle timeout, cookie
+    flags, invalidation, and concurrency;
+  - hashed API tokens, expiry, revocation, and per-user revocation;
+  - password reset hashing, single use, invalidation, enumeration resistance,
+    rate limiting, and password changes;
+  - RBAC, gates, policies, deny-by-default, and authorization middleware bypasses;
+  - CSRF, CORS/preflight, rate limiting, security headers, trusted hosts/proxies,
+    safe redirects, and provider/ORM integration.
+- Optional PostgreSQL/MySQL/Redis/S3 tests run only with explicit service URLs or
+  bucket settings; otherwise they skip.
 - Generated-project acceptance covers model/migration/migrate/seed/rollback/
-  fresh/quality gates.
+  fresh/quality gates and infrastructure service registration.
 - Live Uvicorn acceptance verifies controller routes and middleware.
 
-Tooling gates: Ruff, Ruff format check, strict mypy, and pytest.
+Tooling gates: Ruff, Ruff format check, strict mypy, pytest, Bandit, and
+pip-audit (local workspace distributions are not on PyPI and are reported as
+unauditable by pip-audit).
 
-## 11. Database Compatibility Claims
+## 13. Database Compatibility Claims
 
 | Driver | URL | Status |
 | --- | --- | --- |
@@ -268,17 +396,22 @@ Tooling gates: Ruff, Ruff format check, strict mypy, and pytest.
 No Docker is required. See
 [database-compatibility.md](database-compatibility.md).
 
-## 12. Backward Compatibility
+## 14. Backward Compatibility
 
-- v0.1.0 and v0.2.0 constructors, methods, route registration, handler injection,
-  controller/provider/config/environment behavior, and CLI commands remain.
+- v0.1.0, v0.2.0, and v0.3.0 constructors, methods, route registration, handler
+  injection, controller/provider/config/environment behavior, database APIs, and
+  CLI commands remain.
 - New `Application` parameters are keyword-only additions.
 - Flat legacy database config maps to one `default` connection.
-- Existing generated v0.2 projects are not modified; only new projects use the
-  v0.3 skeleton.
-- Additive API: database package, model generator, migration/seeding commands.
+- Existing generated v0.2/v0.3 projects are not modified; only new projects use
+  the v0.5 skeleton with infrastructure registration and config modules.
+- Additive API: database, infrastructure, and security packages; model, policy,
+  and auth generators; migration/seeding/infrastructure commands.
+- Infrastructure and security config modules are additive. Applications that do
+  not register `InfrastructureServiceProvider` or `SecurityServiceProvider` keep
+  their existing behavior.
 
-## 13. Acceptance Verification
+## 15. Acceptance Verification
 
 1. `uv sync` at the workspace root.
 2. `uv run klyro new hello-world`.
@@ -291,9 +424,17 @@ No Docker is required. See
 9. Destructive rollback/reset/fresh require approval; production requires
    `--force`.
 10. Generated project passes pytest, Ruff, and mypy.
-11. The full workspace suite passes; PostgreSQL/MySQL tests skip unless configured.
+11. Generated project registers infrastructure services; `cache:clear`,
+    `queue:work --once`, `queue:failed`, `schedule:list` exit successfully.
+12. `make:auth` and `make:policy` create valid files and protect existing files.
+13. Authentication, sessions, hashed tokens, password reset, RBAC, policies,
+    CSRF, CORS, and rate limits pass their deterministic tests.
+14. The full workspace suite passes; PostgreSQL/MySQL/Redis/S3 tests skip unless
+    configured.
+15. Bandit reports no unresolved findings; pip-audit reports no known
+    vulnerabilities for third-party dependencies.
 
-## 14. Related Guides
+## 16. Related Guides
 
 - [Database configuration](database.md)
 - [Models](models.md)
@@ -308,5 +449,10 @@ No Docker is required. See
 - [Service providers](providers.md)
 - [Configuration](configuration.md)
 - [Environment](environment.md)
+- [Infrastructure](infrastructure.md)
+- [Authentication](authentication.md)
+- [Authorization](authorization.md)
+- [Web security](web-security.md)
 - [CLI reference](cli.md)
-- [v0.3.0 implementation plan](v0.3.0-plan.md)
+- [v0.5.0 infrastructure plan](v0.5.0-plan.md)
+- [v0.4 security scope](v0.4.0-security-plan.md)

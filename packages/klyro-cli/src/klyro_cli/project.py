@@ -12,12 +12,18 @@ from pathlib import Path
 
 import klyro
 import klyro_cli
+import klyro_database
+import klyro_infrastructure
+import klyro_security
 
 __all__ = ["ProjectGenerationError", "create_project", "validate_project_name"]
 
 _NAME_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
 _CORE_DISTRIBUTION = "klyro-core"
 _CLI_DISTRIBUTION = "klyro-cli"
+_DATABASE_DISTRIBUTION = "klyro-database"
+_INFRASTRUCTURE_DISTRIBUTION = "klyro-infrastructure"
+_SECURITY_DISTRIBUTION = "klyro-security"
 
 
 class ProjectGenerationError(Exception):
@@ -72,10 +78,21 @@ def _local_sources() -> dict[str, Path]:
     roots: dict[str, Path] = {}
     core_root = _project_root_for(klyro.__file__, _CORE_DISTRIBUTION)
     cli_root = _project_root_for(klyro_cli.__file__, _CLI_DISTRIBUTION)
+    database_root = _project_root_for(klyro_database.__file__, _DATABASE_DISTRIBUTION)
+    infrastructure_root = _project_root_for(
+        klyro_infrastructure.__file__, _INFRASTRUCTURE_DISTRIBUTION
+    )
+    security_root = _project_root_for(klyro_security.__file__, _SECURITY_DISTRIBUTION)
     if core_root is not None:
         roots[_CORE_DISTRIBUTION] = core_root
     if cli_root is not None:
         roots[_CLI_DISTRIBUTION] = cli_root
+    if database_root is not None:
+        roots[_DATABASE_DISTRIBUTION] = database_root
+    if infrastructure_root is not None:
+        roots[_INFRASTRUCTURE_DISTRIBUTION] = infrastructure_root
+    if security_root is not None:
+        roots[_SECURITY_DISTRIBUTION] = security_root
     return roots
 
 

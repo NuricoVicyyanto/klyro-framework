@@ -1,0 +1,13 @@
+from __future__ import annotations
+
+from klyro_database import Boolean, Mapped, Model, String, mapped_column
+
+
+class User(Model):
+    """Minimal application user model for the generated auth scaffold."""
+
+    __tablename__ = "users"
+
+    email: Mapped[str] = mapped_column(String(320), unique=True, index=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

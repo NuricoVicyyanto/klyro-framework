@@ -1,0 +1,17 @@
+from __future__ import annotations
+
+from typing import Any
+
+from klyro_security import Policy, Principal
+
+
+class __CLASS_NAME__(Policy):
+    """Deny-by-default policy for one application resource."""
+
+    def view(self, principal: Principal, resource: Any) -> bool:
+        """Return whether the principal may view the resource."""
+        return resource is not None and str(getattr(resource, "id", "")) == principal.id
+
+    def update(self, principal: Principal, resource: Any) -> bool:
+        """Return whether the principal may update the resource."""
+        return self.view(principal, resource)

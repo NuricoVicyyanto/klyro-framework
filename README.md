@@ -15,10 +15,11 @@ convention-driven developer experience. It is built directly on ASGI and mature
 Python infrastructure, without coupling the kernel to a particular server or
 deployment platform.
 
-> **Status:** v0.3.0 — database engine and ORM. Async SQLAlchemy 2.x connections,
-> ORM models, query builder, relationships, transactions, schema builder, Alembic
-> migrations, seeders, factories, and database CLI commands. Authentication,
-> queues, caching, and schedulers remain out of scope.
+> **Status:** v0.5.1 — enterprise infrastructure plus the v0.4 security scope.
+> Async cache, queues/workers, events, storage, scheduling, observability,
+> Argon2id authentication, sessions, hashed API tokens, password reset, RBAC,
+> policies, CSRF, CORS, rate limiting, and security audit events. The v0.1–v0.3
+> kernel, ORM, migrations, and generated application contracts remain compatible.
 
 ## Highlights
 
@@ -39,6 +40,17 @@ deployment platform.
 - Schema builder for tables, columns, indexes, foreign keys, and unique
   constraints.
 - Seeder discovery/execution and deterministic factories.
+- Cache, queue/worker, event, storage, and scheduler infrastructure with explicit
+  service lifecycles and typed configuration.
+- JSON logs, request/correlation IDs, metrics, health/readiness checks, error
+  reporting, and optional OpenTelemetry tracing.
+- Optional Redis cache/queue/locks, S3-compatible storage, and live-service test
+  hooks that skip when not configured.
+- Argon2id authentication with session and hashed API-token guards, password
+  reset, security audit events, and brute-force protection.
+- Deny-by-default RBAC, gates, policies, and authorization middleware.
+- CSRF, explicit-origin CORS, security headers, trusted hosts/proxies, safe
+  redirects, and memory/Redis rate limiting.
 - CLI generators and database commands integrated with the existing command
   registry.
 - Strict typing, Ruff, mypy, and deterministic SQLite-certified tests.
@@ -50,7 +62,7 @@ deployment platform.
 
 ## Installation
 
-Klyro v0.3.0 is developed and consumed from this monorepo:
+Klyro v0.5.1 is developed and consumed from this monorepo:
 
 ```bash
 git clone https://github.com/NuricoVicyyanto/klyro-framework.git
@@ -64,6 +76,18 @@ Installable distributions:
 - `klyro-core` — framework kernel (import: `klyro`)
 - `klyro-cli` — command line and generators (import: `klyro_cli`)
 - `klyro-database` — database engine, ORM, migrations, seeders (import: `klyro_database`)
+- `klyro-infrastructure` — cache, queue, events, storage, scheduler, observability (import: `klyro_infrastructure`)
+- `klyro-security` — authentication, sessions, tokens, RBAC, web security (import: `klyro_security`)
+
+Optional infrastructure extras:
+
+```bash
+pip install "klyro-infrastructure[redis]"   # cache, distributed locks
+pip install "klyro-infrastructure[queue]"   # arq Redis queue worker
+pip install "klyro-infrastructure[s3]"      # S3-compatible storage
+pip install "klyro-infrastructure[otel]"    # OpenTelemetry tracing
+pip install "klyro-security[redis]"         # shared sessions, rate limits, reset tokens
+```
 
 Optional database drivers:
 
@@ -134,15 +158,83 @@ async with manager.transaction() as session:
 Sessions are created per context and are never global. See
 [docs/queries.md](docs/queries.md) and [docs/transactions.md](docs/transactions.md).
 
+## Infrastructure quick start
+
+```python
+from dataclasses import dataclass
+
+from klyro_infrastructure import CacheManager, Job, JobContext, QueueManager
+
+
+@dataclass(slots=True)
+class SendWelcomeEmail(Job):
+    user_id: int
+
+    async def handle(self, context: JobContext) -> None: ...
+```
+
+```python
+cache = app.container.resolve(CacheManager)
+await cache.store().set("user:1", {"name": "Ada"}, ttl=60)
+
+queue = app.container.resolve(QueueManager)
+await queue.dispatch(SendWelcomeEmail(user_id=1))
+```
+
+```bash
+uv run klyro cache:clear
+uv run klyro queue:work
+uv run klyro queue:failed
+uv run klyro schedule:list
+uv run klyro schedule:run
+```
+
+The generated application registers `InfrastructureServiceProvider` and provides
+memory/local defaults. Redis, S3-compatible storage, and OpenTelemetry are
+optional extras; the repository does not claim them as live-certified unless the
+corresponding services are configured. See [docs/infrastructure.md](docs/infrastructure.md).
+
+## Security quick start
+
+```bash
+uv run klyro make:auth
+uv run klyro make:policy UserPolicy
+```
+
+`make:auth` creates `config/security.py`, a minimal User model, a security
+provider, and a policy without overwriting existing files. Register the generated
+`AuthServiceProvider` through provider discovery, create a migration for the
+User/security tables, and configure `security.user_model`.
+
+```python
+from klyro_security import Auth
+
+auth = app.container.resolve(Auth)
+principal = await auth.login(request, "ada@example.com", "secret")
+if await auth.can(request, "users.update"):
+    ...
+```
+
+Argon2id hashing runs off the event loop. API and reset tokens are stored only as
+hashes. Session cookies are HttpOnly, SameSite=Lax, and Secure on HTTPS/production.
+Authorization is deny-by-default. See [docs/authentication.md](docs/authentication.md),
+[docs/authorization.md](docs/authorization.md), and [docs/web-security.md](docs/web-security.md).
+
 ## Repository layout
 
 ```
 packages/klyro-core/      Framework kernel (import: klyro)
 packages/klyro-cli/       CLI, generators, project template (import: klyro_cli)
 packages/klyro-database/  Async database engine and ORM (import: klyro_database)
+packages/klyro-infrastructure/  Cache, queues, events, storage, scheduler, observability
+packages/klyro-security/  Authentication, authorization, sessions, tokens, web security
 packages/klyro-*/tests/   Package unit/integration tests
 tests/integration/        Cross-package and acceptance tests
-docs/architecture.md      v0.3.0 architecture and contracts
+docs/architecture.md      v0.5.1 architecture and contracts
+docs/infrastructure.md    Cache, queue, storage, scheduler, observability guide
+docs/authentication.md    Authentication, sessions, tokens, password reset
+docs/authorization.md     Roles, permissions, gates, policies, middleware
+docs/web-security.md      CSRF, CORS, rate limits, headers, proxies, redirects
 docs/database.md          Database configuration and connection manager
 docs/models.md            ORM model guide
 docs/queries.md           Query builder guide
@@ -170,8 +262,9 @@ app/
   providers/
   services/
 bootstrap/       application factory and ASGI entry point (bootstrap.app:app)
-config/          app, server, database, cache, logging
+config/          app, server, database, cache, queue, storage, scheduler, logging
 database/        migrations and seeders
+app/schedules.py recurring task registration
 resources/
 routes/
 storage/
@@ -238,6 +331,8 @@ klyro make:middleware Audit
 klyro make:provider Billing
 klyro make:exception Payment
 klyro make:model Note
+klyro make:policy UserPolicy
+klyro make:auth
 klyro make:migration create_notes_table
 klyro migrate
 klyro migrate:status
@@ -245,6 +340,13 @@ klyro migrate:rollback --steps 1 --force
 klyro migrate:reset --force
 klyro migrate:fresh --force
 klyro db:seed [--seeder ClassName]
+klyro cache:clear [--store NAME] [--namespace NAME]
+klyro queue:work [--once]
+klyro queue:failed [--json]
+klyro queue:retry JOB_ID [--all]
+klyro queue:flush [--force]
+klyro schedule:list
+klyro schedule:run
 ```
 
 Destructive migration commands require confirmation. `--force` is the explicit
@@ -262,16 +364,23 @@ uv run ruff format --check .
 uv run mypy
 ```
 
-The suite covers core/CLI/database unit tests, SQLite integration tests,
-migrations, transactions, relationships, schema operations, seeders, factories,
-generated-project acceptance, and a live Uvicorn server. PostgreSQL/MySQL tests
-skip unless explicit service URLs are configured.
+The suite covers core/CLI/database/infrastructure/security unit tests, SQLite
+integration tests, migrations, transactions, relationships, schema operations,
+seeders, factories, cache TTL/namespaces, queue retries/timeouts/failures, events
+and queued listeners, local storage and path security, scheduler triggers/locks,
+observability, Argon2id hashing, authentication, session fixation/expiry, hashed
+API tokens, password reset, RBAC/policies, CSRF/CORS/rate limits, generated-project
+acceptance, and a live Uvicorn server. PostgreSQL/MySQL/Redis/S3 tests skip unless
+explicit service URLs are configured.
 
 ## Architecture
 
 See [docs/architecture.md](docs/architecture.md) for package boundaries, database
-lifecycle, public contracts, security boundaries, and acceptance verification.
-The implementation plan is in [docs/v0.3.0-plan.md](docs/v0.3.0-plan.md).
+and infrastructure lifecycles, public contracts, security boundaries, and
+acceptance verification. The implementation plan is in
+[docs/v0.5.0-plan.md](docs/v0.5.0-plan.md). The requested v0.4 security scope is
+documented in [docs/v0.4.0-security-plan.md](docs/v0.4.0-security-plan.md).
+Release history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Community
 

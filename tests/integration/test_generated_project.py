@@ -174,6 +174,11 @@ def test_generated_project_structure(generated_project: Path) -> None:
         "config/database.py",
         "config/cache.py",
         "config/logging.py",
+        "config/observability.py",
+        "config/queue.py",
+        "config/scheduler.py",
+        "config/storage.py",
+        "app/schedules.py",
         "database/seeders/__init__.py",
         "resources/views/welcome.html",
     ):
@@ -184,7 +189,13 @@ def test_generated_configuration_environment_and_providers(application: Applicat
     assert application.config.get_str("app.name") == "hello-world"
     assert application.config.get_int("server.port") == 8000
     assert application.config.get_str("logging.level") == "INFO"
+    assert application.config.get_str("cache.default") == "default"
+    assert application.config.get_str("queue.driver") == "memory"
     assert application.environment is not None
     assert application.environment.is_development is True
     provider_names = {type(provider).__name__ for provider in application.providers}
-    assert provider_names == {"AppServiceProvider", "DatabaseServiceProvider"}
+    assert provider_names == {
+        "AppServiceProvider",
+        "DatabaseServiceProvider",
+        "InfrastructureServiceProvider",
+    }

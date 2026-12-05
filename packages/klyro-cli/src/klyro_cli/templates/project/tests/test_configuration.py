@@ -1,6 +1,14 @@
 from __future__ import annotations
 
 from klyro_database import DatabaseManager
+from klyro_infrastructure import (
+    CacheManager,
+    HealthRegistry,
+    Metrics,
+    QueueManager,
+    ScheduleRegistry,
+    StorageManager,
+)
 
 from app.providers.app_service_provider import AppServiceProvider
 from app.services.greeting import GreetingService
@@ -14,7 +22,7 @@ def test_configuration_namespaces_are_loaded() -> None:
     assert app.config.get_str("server.host")
     assert app.config.get_int("server.port") > 0
     assert app.config.get_str("logging.level")
-    assert app.config.get_str("cache.driver")
+    assert app.config.get_str("cache.default")
 
 
 def test_environment_profile_is_available() -> None:
@@ -33,3 +41,12 @@ def test_database_manager_is_registered() -> None:
     manager = app.container.resolve(DatabaseManager)
     assert manager.config.default == "default"
     assert "default" in manager.config.connections
+
+
+def test_infrastructure_services_are_registered() -> None:
+    assert isinstance(app.container.resolve(CacheManager), CacheManager)
+    assert isinstance(app.container.resolve(QueueManager), QueueManager)
+    assert isinstance(app.container.resolve(StorageManager), StorageManager)
+    assert isinstance(app.container.resolve(ScheduleRegistry), ScheduleRegistry)
+    assert isinstance(app.container.resolve(Metrics), Metrics)
+    assert isinstance(app.container.resolve(HealthRegistry), HealthRegistry)

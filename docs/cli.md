@@ -14,6 +14,8 @@ klyro make:middleware NAME
 klyro make:provider NAME
 klyro make:exception NAME
 klyro make:model NAME
+klyro make:policy NAME
+klyro make:auth
 klyro make:migration NAME [--connection NAME] [--no-autogenerate]
 klyro migrate [--connection NAME] [--revision REVISION]
 klyro migrate:status [--connection NAME]
@@ -21,6 +23,13 @@ klyro migrate:rollback [--steps N] [--force]
 klyro migrate:reset [--force]
 klyro migrate:fresh [--force]
 klyro db:seed [--connection NAME] [--seeder CLASS]
+klyro cache:clear [--store NAME] [--namespace NAME]
+klyro queue:work [--once]
+klyro queue:failed [--json]
+klyro queue:retry [JOB_ID] [--all]
+klyro queue:flush [--force]
+klyro schedule:run
+klyro schedule:list
 ```
 
 All commands use Click exit codes. User-facing failures produce a non-zero exit
@@ -53,6 +62,7 @@ registration runs during application import, so provider routes are included.
 | `make:provider Billing` | `app/providers/billing_service_provider.py` | `BillingServiceProvider` |
 | `make:exception Payment` | `app/exceptions/payment_exception.py` | `PaymentException` |
 | `make:model Note` | `app/models/note.py` | `Note` |
+| `make:policy UserPolicy` | `app/policies/user_policy.py` | `UserPolicy` |
 
 - Names accept snake_case, kebab-case, or PascalCase.
 - Existing suffixes are not duplicated.
@@ -80,6 +90,40 @@ registration runs during application import, so provider routes are included.
 
 See [migrations.md](migrations.md), [seeders.md](seeders.md), and
 [database-compatibility.md](database-compatibility.md).
+
+## Authentication scaffold
+
+`klyro make:auth` creates:
+
+- `config/security.py`
+- `app/models/user.py`
+- `app/models/security.py` (registers API-token and RBAC models for migrations)
+- `app/providers/auth_service_provider.py`
+- `app/policies/user_policy.py`
+
+It never overwrites existing files unless `--force` is supplied. After generation,
+create a migration for the User and security tables, then let provider discovery
+register `AuthServiceProvider`. See [authentication.md](authentication.md).
+
+`klyro make:policy UserPolicy` creates a deny-by-default policy under
+`app/policies`. `klyro make:middleware AuthMiddleware` uses the existing
+middleware generator.
+
+## Infrastructure
+
+- `cache:clear` starts the application, clears one store or namespace, and shuts
+  down. Use `--namespace` to leave other namespaces intact.
+- `queue:work` starts the worker in the foreground and stops on SIGINT/SIGTERM.
+  `--once` processes at most one currently available job.
+- `queue:failed` lists failed jobs; `--json` emits machine-readable records.
+- `queue:retry` retries one job ID, or every failed job with `--all`.
+- `queue:flush` removes failed jobs and prompts unless `--force` is supplied.
+- `schedule:run` runs the scheduler without an HTTP server; `schedule:list`
+  prints registered tasks and next run times.
+- Infrastructure commands require `InfrastructureServiceProvider` in the loaded
+  application. The generated v0.5 bootstrap registers it by default.
+
+See [infrastructure.md](infrastructure.md).
 
 ## Extending the CLI
 

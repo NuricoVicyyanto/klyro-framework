@@ -25,7 +25,8 @@ class Factory(Generic[ModelT]):
     __slots__ = ("_count", "_overrides", "_random", "_sequence")
 
     def __init__(self, *, seed: int | None = None) -> None:
-        self._random = random.Random(seed)
+        # Deterministic factory data only; never used for security decisions.
+        self._random = random.Random(seed)  # nosec B311
         self._sequence = 0
         self._overrides: dict[str, Any] = {}
         self._count = 1

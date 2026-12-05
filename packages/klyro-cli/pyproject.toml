@@ -1,6 +1,6 @@
 [project]
 name = "klyro-cli"
-version = "0.3.0"
+version = "0.5.1"
 description = "Klyro command-line interface and application generator"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,6 +19,7 @@ dependencies = [
     "click>=8.1,<9",
     "klyro-core",
     "klyro-database",
+    "klyro-infrastructure",
     "uvicorn>=0.32,<1",
 ]
 

@@ -107,7 +107,32 @@ environment overlay is applied.
 Database connections are configured in `config/database.py` and documented in
 [database.md](database.md).
 
+## Infrastructure configuration
+
+Infrastructure namespaces are loaded from `config/cache.py`, `config/queue.py`,
+`config/storage.py`, `config/scheduler.py`, and `config/observability.py`. They
+are validated by Pydantic models in `klyro_infrastructure.config` when
+`InfrastructureServiceProvider` is created. Invalid drivers, timezones, limits,
+or lock settings fail startup with an explicit `InfrastructureError`.
+
+See [infrastructure.md](infrastructure.md) for every namespace and its defaults.
+
+## Security configuration
+
+`config/security.py` defines authentication, session, token, password-reset,
+CSRF, CORS, rate-limit, trusted-host/proxy, and security-header settings. It is
+validated by `klyro_security.config.SecurityConfig`. Invalid cookie, CORS, Redis,
+or store settings fail startup explicitly. Production forces secure session
+cookies regardless of the development default.
+
+See [authentication.md](authentication.md), [authorization.md](authorization.md),
+and [web-security.md](web-security.md).
+
 ## Related guides
 
 - [Environment](environment.md)
 - [Service providers](providers.md)
+- [Infrastructure](infrastructure.md)
+- [Authentication](authentication.md)
+- [Authorization](authorization.md)
+- [Web security](web-security.md)

@@ -10,11 +10,22 @@ from klyro_cli.commands.database import (
     migrate_rollback_command,
     migrate_status_command,
 )
+from klyro_cli.commands.infrastructure import (
+    cache_clear_command,
+    queue_failed_command,
+    queue_flush_command,
+    queue_retry_command,
+    queue_work_command,
+    schedule_list_command,
+    schedule_run_command,
+)
 from klyro_cli.commands.make import (
+    make_auth_command,
     make_controller_command,
     make_exception_command,
     make_middleware_command,
     make_model_command,
+    make_policy_command,
     make_provider_command,
     make_service_command,
 )
@@ -40,6 +51,8 @@ def create_default_registry() -> CommandRegistry:
             make_provider_command,
             make_exception_command,
             make_model_command,
+            make_policy_command,
+            make_auth_command,
             make_migration_command,
             migrate_command,
             migrate_status_command,
@@ -47,5 +60,12 @@ def create_default_registry() -> CommandRegistry:
             migrate_reset_command,
             migrate_fresh_command,
             db_seed_command,
+            cache_clear_command,
+            queue_work_command,
+            queue_failed_command,
+            queue_retry_command,
+            queue_flush_command,
+            schedule_run_command,
+            schedule_list_command,
         ]
     )

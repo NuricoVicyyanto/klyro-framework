@@ -32,6 +32,8 @@ def test_default_registry_discovers_commands() -> None:
         "make:provider",
         "make:exception",
         "make:model",
+        "make:policy",
+        "make:auth",
         "make:migration",
         "migrate",
         "migrate:status",
@@ -39,8 +41,15 @@ def test_default_registry_discovers_commands() -> None:
         "migrate:reset",
         "migrate:fresh",
         "db:seed",
+        "cache:clear",
+        "queue:work",
+        "queue:failed",
+        "queue:retry",
+        "queue:flush",
+        "schedule:run",
+        "schedule:list",
     )
-    assert len(registry) == 17
+    assert len(registry) == 26
     assert "new" in registry
     assert registry.get("new") is not None
     assert registry.get("missing") is None
@@ -87,6 +96,8 @@ def test_default_cli_lists_generators_and_commands() -> None:
         "make:provider",
         "make:exception",
         "make:model",
+        "make:policy",
+        "make:auth",
         "make:migration",
         "migrate",
         "migrate:status",
@@ -94,6 +105,13 @@ def test_default_cli_lists_generators_and_commands() -> None:
         "migrate:reset",
         "migrate:fresh",
         "db:seed",
+        "cache:clear",
+        "queue:work",
+        "queue:failed",
+        "queue:retry",
+        "queue:flush",
+        "schedule:run",
+        "schedule:list",
     ):
         assert command in result.output
 

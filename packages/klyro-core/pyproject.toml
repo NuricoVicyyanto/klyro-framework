@@ -1,6 +1,6 @@
 [project]
 name = "klyro-core"
-version = "0.3.0"
+version = "0.5.1"
 description = "Klyro framework core: ASGI kernel, HTTP, routing, middleware, and dependency injection"
 readme = "README.md"
 requires-python = ">=3.11"

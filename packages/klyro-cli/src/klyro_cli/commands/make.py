@@ -5,15 +5,17 @@ from typing import Any, TypeVar
 
 import click
 
-from klyro_cli.generators import GeneratorError, generate
+from klyro_cli.generators import GeneratorError, generate, generate_auth
 
 _Function = TypeVar("_Function", bound=Callable[..., Any])
 
 __all__ = [
+    "make_auth_command",
     "make_controller_command",
     "make_exception_command",
     "make_middleware_command",
     "make_model_command",
+    "make_policy_command",
     "make_provider_command",
     "make_service_command",
 ]
@@ -25,6 +27,7 @@ _LABELS = {
     "provider": "Provider",
     "exception": "Exception",
     "model": "Model",
+    "policy": "Policy",
 }
 
 
@@ -113,3 +116,24 @@ def make_exception_command(name: str | None, force: bool, no_interaction: bool) 
 def make_model_command(name: str | None, force: bool, no_interaction: bool) -> None:
     """Create an ORM model in app/models."""
     _run("model", name, force, no_interaction)
+
+
+@click.command("make:policy")
+@_generator_options
+def make_policy_command(name: str | None, force: bool, no_interaction: bool) -> None:
+    """Create an authorization policy in app/policies."""
+    _run("policy", name, force, no_interaction)
+
+
+@click.command("make:auth")
+@click.option("--force", is_flag=True, help="Overwrite existing auth scaffold files.")
+def make_auth_command(force: bool) -> None:
+    """Create a minimal authentication scaffold."""
+    try:
+        scaffold = generate_auth(force=force)
+    except GeneratorError as exc:
+        raise click.ClickException(str(exc)) from exc
+    action = "Updated" if scaffold.overwritten else "Created"
+    for artifact in scaffold.artifacts:
+        click.echo(f"{action} {artifact.relative_path}")
+    click.echo("  Register AuthServiceProvider from app.providers at bootstrap.")
