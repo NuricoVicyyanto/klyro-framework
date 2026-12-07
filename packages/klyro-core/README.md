@@ -25,7 +25,7 @@ the separate `klyro-database` package, keeping the kernel free of SQLAlchemy and
 Alembic.
 
 See the [repository README](../../README.md),
-[architecture documentation](../../docs/architecture.md), and developer guides
+[architecture documentation](../../docs/framework/architecture.md), and developer guides
 for full documentation.
 
 Licensed under the MIT License.

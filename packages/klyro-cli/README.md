@@ -31,7 +31,7 @@ configuration awareness while preserving the existing registry and generator
 conventions.
 
 See the [repository README](../../README.md),
-[architecture documentation](../../docs/architecture.md), and
-[CLI reference](../../docs/cli.md) for full documentation.
+[architecture documentation](../../docs/framework/architecture.md), and
+[CLI reference](../../docs/framework/cli.md) for full documentation.
 
 Licensed under the MIT License.

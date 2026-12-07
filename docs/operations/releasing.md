@@ -1,0 +1,461 @@
+# Publishing to PyPI
+
+This repository publishes nine coordinated distributions:
+
+- `klyro-core`
+- `klyro-cli`
+- `klyro-database`
+- `klyro-infrastructure`
+- `klyro-security`
+- `klyro-view`
+- `klyro-api`
+- `klyro-vite`
+- `klyro-testing`
+
+They are versioned together. Do not publish only one package unless the others
+are already available at the same version.
+
+## General update flow
+
+Use this flow for every release after the first upload.
+
+### 1. Bump every coordinated version
+
+Update all of these to the same version:
+
+- root `pyproject.toml`
+- every `packages/*/pyproject.toml`
+- every `packages/*/src/*/_version.py`
+- `packages/klyro-cli/src/klyro_cli/templates/project/pyproject.toml`
+- generated-project dependency bounds
+- `CHANGELOG.md`
+- version references in `README.md`, architecture, and release docs
+
+Never reuse a version that already exists on PyPI. A fix after `0.8.0` becomes
+`0.8.1`.
+
+### 2. Run gates
+
+```bash
+uv lock
+uv sync
+uv run pytest --cov=packages --cov-report=term-missing
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run bandit -r packages -x "*/templates/*,*/tests/*"
+uv run pip-audit
+```
+
+### 3. Build and validate
+
+```bash
+rm -rf dist
+uv build --all-packages --out-dir dist
+uv tool run --from twine twine check dist/*
+uv publish --dry-run dist/*
+```
+
+### 4. Publish
+
+```bash
+read -s -p "PyPI token: " UV_PUBLISH_TOKEN
+export UV_PUBLISH_TOKEN
+echo
+
+uv publish dist/*
+```
+
+Use `uv publish dist/*` only when **all files are absent from PyPI**. For a
+partial or retried upload, list only the missing files explicitly.
+
+### 5. Verify
+
+```bash
+pip index versions klyro-cli
+python -m venv .venv-pypi-test
+.venv-pypi-test/Scripts/activate
+pip install "klyro-cli==0.8.0"
+klyro --version
+klyro new demo-app
+```
+
+Also check that the generated project has no local `[tool.uv.sources]` entries
+when installed from PyPI.
+
+## Prerequisites
+
+- PyPI account with 2FA enabled.
+- A PyPI API token. For the first release, use an account-scoped token because
+  the projects do not exist yet. After the projects exist, prefer one
+  project-scoped token per package.
+- `uv` installed.
+- Clean git working tree and a release commit/tag.
+
+Never commit an API token or paste it into chat. Store it in a password manager
+and load it through an environment variable.
+
+### Git Bash / macOS / Linux
+
+```bash
+read -s -p "PyPI token: " UV_PUBLISH_TOKEN
+export UV_PUBLISH_TOKEN
+echo
+```
+
+Verify without printing the token:
+
+```bash
+test -n "$UV_PUBLISH_TOKEN" && echo "Token tersedia"
+```
+
+### PowerShell
+
+```powershell
+$env:UV_PUBLISH_TOKEN="pypi-TOKEN_ANDA"
+if ($env:UV_PUBLISH_TOKEN) { "Token tersedia" }
+```
+
+### CMD
+
+```cmd
+set UV_PUBLISH_TOKEN=pypi-TOKEN_ANDA
+```
+
+## Pre-release checks
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run bandit -r packages -x "*/templates/*,*/tests/*"
+uv run pip-audit
+```
+
+Expected current baseline: all tests pass, optional PostgreSQL/MySQL/Redis/S3
+tests skip when services are not configured.
+
+## Build artifacts
+
+```bash
+rm -rf dist
+uv build --all-packages --out-dir dist
+```
+
+This creates a wheel and sdist for every package:
+
+```text
+dist/
+├── klyro_cli-0.8.0-py3-none-any.whl
+├── klyro_cli-0.8.0.tar.gz
+├── klyro_core-0.8.0-py3-none-any.whl
+├── klyro_core-0.8.0.tar.gz
+├── klyro_database-0.8.0-py3-none-any.whl
+├── klyro_database-0.8.0.tar.gz
+├── klyro_infrastructure-0.8.0-py3-none-any.whl
+├── klyro_infrastructure-0.8.0.tar.gz
+├── klyro_security-0.8.0-py3-none-any.whl
+├── klyro_security-0.8.0.tar.gz
+├── klyro_view-0.8.0-py3-none-any.whl
+├── klyro_view-0.8.0.tar.gz
+├── klyro_api-0.8.0-py3-none-any.whl
+├── klyro_api-0.8.0.tar.gz
+├── klyro_vite-0.8.0-py3-none-any.whl
+├── klyro_vite-0.8.0.tar.gz
+├── klyro_testing-0.8.0-py3-none-any.whl
+└── klyro_testing-0.8.0.tar.gz
+```
+
+Optional metadata validation:
+
+```bash
+uv tool run --from twine twine check dist/*
+```
+
+Expected result: every wheel and sdist reports `PASSED`.
+
+## Dry run
+
+```bash
+uv publish --dry-run dist/*
+```
+
+This validates the upload endpoint and file set without publishing.
+
+## Publish to TestPyPI
+
+TestPyPI uses a separate account and token.
+
+```bash
+uv publish \
+  --publish-url https://test.pypi.org/legacy/ \
+  --token "pypi-TOKEN_TESTPYPI" \
+  dist/*
+```
+
+Test installation:
+
+```bash
+python -m venv .venv-test
+.venv-test/Scripts/activate
+python -m pip install \
+  --index-url https://test.pypi.org/simple/ \
+  --extra-index-url https://pypi.org/simple/ \
+  klyro-cli==0.8.0
+klyro --version
+```
+
+## Publish to PyPI
+
+```bash
+uv publish dist/*
+```
+
+The token is read from `UV_PUBLISH_TOKEN`. Explicit form:
+
+```bash
+uv publish --token "$UV_PUBLISH_TOKEN" dist/*
+```
+
+Upload all packages in one run for a coordinated release.
+
+## Current v0.8.0 release status
+
+Last checked: **2026-12-07 02:34 UTC**.
+
+| Package | Latest PyPI version | Remaining work |
+| --- | --- | --- |
+| `klyro-core` | 0.6.0 | upload 0.8.0 wheel + sdist |
+| `klyro-cli` | 0.6.0 | upload last, after dependencies exist |
+| `klyro-database` | 0.6.0 | upload 0.8.0 wheel + sdist |
+| `klyro-infrastructure` | 0.6.0 | upload 0.8.0 wheel + sdist |
+| `klyro-security` | not created | create new project |
+| `klyro-view` | not created | create new project |
+| `klyro-api` | not created | create new project |
+| `klyro-vite` | not created | create new project |
+| `klyro-testing` | not created | create new project after rate window |
+
+If you already ran the "stage 1" command, verify that it actually succeeded:
+
+```bash
+pip index versions klyro-core
+pip index versions klyro-database
+pip index versions klyro-infrastructure
+```
+
+If PyPI still reports `0.6.0`, rerun stage 1 explicitly. Do not use `dist/*`:
+it starts with `klyro_api` and will hit the new-project rate limit again.
+
+### Stage 1 — update existing projects
+
+```bash
+uv publish \
+  dist/klyro_core-0.8.0-py3-none-any.whl \
+  dist/klyro_core-0.8.0.tar.gz \
+  dist/klyro_database-0.8.0-py3-none-any.whl \
+  dist/klyro_database-0.8.0.tar.gz \
+  dist/klyro_infrastructure-0.8.0-py3-none-any.whl \
+  dist/klyro_infrastructure-0.8.0.tar.gz
+```
+
+Existing projects do not consume the new-project quota.
+
+### Stage 2 — create four new projects after the window
+
+The earliest safe retry after the four 0.6.0 projects were created is approximately:
+
+- **2026-12-08 01:35 UTC**
+- **2026-12-08 08:35 WIB**
+
+If PyPI still returns `429 Too many new projects created`, wait longer or use a
+PyPI Organization.
+
+```bash
+uv publish \
+  dist/klyro_security-0.8.0-py3-none-any.whl \
+  dist/klyro_security-0.8.0.tar.gz \
+  dist/klyro_view-0.8.0-py3-none-any.whl \
+  dist/klyro_view-0.8.0.tar.gz \
+  dist/klyro_api-0.8.0-py3-none-any.whl \
+  dist/klyro_api-0.8.0.tar.gz \
+  dist/klyro_vite-0.8.0-py3-none-any.whl \
+  dist/klyro_vite-0.8.0.tar.gz
+```
+
+This creates four new projects. `klyro-view` is published after
+`klyro-security`, so its dependency is available first.
+
+### Stage 3 — wait another window, then create `klyro-testing`
+
+```bash
+uv publish \
+  dist/klyro_testing-0.8.0-py3-none-any.whl \
+  dist/klyro_testing-0.8.0.tar.gz
+```
+
+### Stage 4 — publish `klyro-cli` last
+
+`klyro-cli 0.8.0` depends on the new packages. Publish it only after they exist:
+
+```bash
+uv publish \
+  dist/klyro_cli-0.8.0-py3-none-any.whl \
+  dist/klyro_cli-0.8.0.tar.gz
+```
+
+### Tomorrow checklist
+
+- [ ] Confirm `klyro-core`, `klyro-database`, and `klyro-infrastructure` show 0.8.0.
+- [ ] Confirm the new-project rate-limit window has passed.
+- [ ] Publish `klyro-security`, `klyro-view`, `klyro-api`, and `klyro-vite`.
+- [ ] Wait another 24 hours for `klyro-testing`.
+- [ ] Publish `klyro-testing`.
+- [ ] Publish `klyro-cli` last.
+- [ ] Run `pip index versions` for all nine packages.
+- [ ] Run the clean-install test.
+- [ ] Commit and tag the release.
+
+## PyPI new-project rate limit
+
+PyPI limits creation of brand-new projects. Personal accounts have a small
+new-project window (currently reported as 4 new projects per 24 hours).
+Organizations have a higher limit.
+
+If upload stops with:
+
+```text
+429 Too Many Requests
+Too many new projects created
+```
+
+then:
+
+1. Do not retry repeatedly.
+2. Check which projects were created.
+3. Wait until the 24-hour window has passed.
+4. Upload only the packages that do not exist yet.
+
+Example: during a coordinated first release, four packages may already be live
+while `klyro-security` and `klyro-view` are still pending. After the window
+passes, upload only those files:
+
+```bash
+uv publish \
+  dist/klyro_security-0.8.0-py3-none-any.whl \
+  dist/klyro_security-0.8.0.tar.gz \
+  dist/klyro_view-0.8.0-py3-none-any.whl \
+  dist/klyro_view-0.8.0.tar.gz
+```
+
+If only wheels were uploaded for the existing projects and their sdists are
+missing, upload the sdists separately. Uploading a new file to an existing
+project does not count as creating a new project:
+
+```bash
+uv publish \
+  dist/klyro_core-0.8.0.tar.gz \
+  dist/klyro_cli-0.8.0.tar.gz \
+  dist/klyro_database-0.8.0.tar.gz \
+  dist/klyro_infrastructure-0.8.0.tar.gz
+```
+
+Do not run `uv publish dist/*` after a partial upload: PyPI rejects duplicate
+filenames. Upload only the missing files.
+
+If the limit persists after 24 hours, use a PyPI Organization or contact PyPI
+support. Do not create extra placeholder projects to work around the limit.
+
+## Verify the release
+
+Check the project pages:
+
+```text
+https://pypi.org/project/klyro-core/
+https://pypi.org/project/klyro-cli/
+https://pypi.org/project/klyro-database/
+https://pypi.org/project/klyro-infrastructure/
+https://pypi.org/project/klyro-security/
+https://pypi.org/project/klyro-view/
+https://pypi.org/project/klyro-api/
+https://pypi.org/project/klyro-vite/
+https://pypi.org/project/klyro-testing/
+```
+
+Check version availability:
+
+```bash
+pip index versions klyro-core
+pip index versions klyro-cli
+pip index versions klyro-database
+pip index versions klyro-infrastructure
+pip index versions klyro-security
+pip index versions klyro-view
+pip index versions klyro-api
+pip index versions klyro-vite
+pip index versions klyro-testing
+```
+
+Clean install test:
+
+```bash
+python -m venv .venv-pypi-test
+.venv-pypi-test/Scripts/activate
+python -m pip install "klyro-cli==0.8.0"
+klyro --version
+klyro new demo-app
+```
+
+Then verify that the generated project does not contain local checkout paths:
+
+```bash
+grep -R "tool.uv.sources" demo-app/pyproject.toml
+```
+
+When installed from PyPI, generated projects should use published packages, not
+local `[tool.uv.sources]` paths.
+
+## Release checklist
+
+- [ ] Version bumped in every `pyproject.toml` and `_version.py`.
+- [ ] Generated project dependency bounds updated.
+- [ ] Changelog updated.
+- [ ] Architecture and user documentation updated.
+- [ ] Full tests pass.
+- [ ] Ruff and mypy pass.
+- [ ] Bandit and pip-audit reviewed.
+- [ ] `dist/` rebuilt.
+- [ ] `twine check dist/*` passes.
+- [ ] `uv publish --dry-run dist/*` passes.
+- [ ] All packages published at the same version.
+- [ ] Clean install test passes.
+- [ ] Git commit and tag created.
+- [ ] API token revoked/rotated if it was exposed.
+
+## If a release is wrong
+
+PyPI does not allow replacing an existing version. Do not delete and reuse the
+version. Publish a new patch version instead:
+
+1. Fix the package.
+2. Bump every package to the next patch version.
+3. Rebuild `dist/`.
+4. Re-run checks.
+5. Publish the new version.
+
+Yanking is only for hiding a broken release; it does not free the version number.
+
+```bash
+# Example: yank one broken version from the PyPI web UI.
+# Then publish a fixed 0.6.1 release.
+```
+
+## CI and Trusted Publishing
+
+For GitHub Actions, prefer PyPI Trusted Publishing instead of a long-lived API
+token. Configure the publisher in PyPI, grant `id-token: write` to the workflow,
+and publish with `uv publish --trusted-publishing always`.
+
+Never place a token in workflow YAML, repository secrets printed to logs, or
+chat messages.

@@ -1,0 +1,14 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}__TITLE__{% endblock %}
+
+{% block content %}
+<main>
+  <p class="eyebrow">__TITLE__</p>
+  <h1>__TITLE__</h1>
+  <p class="message">This view is ready to edit.</p>
+  <nav>
+    <a href="{{ url('home') }}">Home</a>
+  </nav>
+</main>
+{% endblock %}

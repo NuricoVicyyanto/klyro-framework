@@ -3,6 +3,167 @@
 All notable changes to Klyro are documented here. The project follows semantic
 versioning for its installable distributions.
 
+## 0.8.0 — Testing, debugging, and developer tooling
+
+### Added
+
+- New `klyro-testing` distribution with an in-process ASGI `TestClient` for GET,
+  POST, PUT, PATCH, DELETE, JSON, forms, file uploads, headers, cookies, auth,
+  redirects, lifecycle, concurrency, and response assertions.
+- `KlyroTestCase`, optional pytest fixtures, `running_app()`, and temporary
+  dependency overrides that restore prior container bindings.
+- Safe database test harness with SQLite defaults, destructive-operation guards,
+  create/drop/refresh, migrations, seeders, and rollback-only transaction scopes.
+- Faker-backed factories extending the existing Klyro ORM factory, with
+  deterministic seeds, states, sequences, batch creation, and many-to-one
+  relationship helpers.
+- Redacted request/config/header snapshots, URL credential masking, exception
+  formatting, route/middleware/container inspection, and development-only debug
+  middleware.
+- Opt-in request profiling with duration, SQL query count, slow queries, N+1
+  signals, memory, job timing, metrics integration, and `Server-Timing`.
+- CLI commands `test`, `doctor`, `config:check`, `db:check`, `debug:routes`, and
+  `debug:config` with actionable, redacted output and exit codes.
+- GitHub Actions workflows for quality/security, tests with coverage, and package
+  builds.
+- Documentation for testing, debugging, profiling, quality/CI, and the v0.8 scope.
+
+### Changed
+
+- Core container adds temporary overrides and binding-name diagnostics; the
+  application exposes middleware/started/stopped inspection properties.
+- Workspace and all nine distributions now report version `0.8.0`.
+- Generated projects include `klyro-testing`, pytest-cov, and Hypothesis in their
+  development toolchain.
+
+### Compatibility
+
+- v0.1.0–v0.7.0 public APIs remain available.
+- Testing/introspection APIs are additive. Existing applications and generated
+  projects are not rewritten.
+- No custom test runner, debugger, APM backend, or JavaScript bundler is added.
+
+### Verification
+
+- Full pytest suite: **419 passed, 9 skipped**.
+- Measured coverage: **84%** across all package source trees.
+- Ruff, Ruff format, and strict mypy pass.
+- Bandit reports no unresolved findings.
+- pip-audit reports no known vulnerabilities; local workspace distributions are
+  not on PyPI and are reported as unauditable.
+- Wheel/sdist builds succeed for all nine distributions.
+- PostgreSQL/MySQL/Redis/S3 live services were not available; optional tests skip
+  and are not claimed as certified.
+
+## 0.7.0 — API and frontend integration
+
+### Added
+
+- New `klyro-api` distribution with explicit API resources, nested resources,
+  collections, computed/conditional fields, and sensitive-field rejection.
+- Offset pagination with total/page/per-page metadata and first/prev/next/last
+  links; signed deterministic cursor pagination with tamper-safe keyset tokens.
+- OpenAPI 3.1 generation from Klyro routes and Pydantic request/response models,
+  including nested schemas, path parameters, error/validation responses,
+  bearer/session security schemes, Swagger UI, and ReDoc.
+- New `klyro-vite` distribution with Vite dev-server URLs, HMR client, React
+  refresh preamble, production manifest parsing, CSS/JS entries, modulepreload
+  hints, and content-hashed asset URLs.
+- HTMX helpers in `klyro-view`: request detection, partial/full rendering,
+  response headers, validation error responses, and optional middleware state.
+- Alpine.js optional helpers for script tags and JSON `x-data` values.
+- CLI commands `make:resource`, `make:api-controller`, `api:docs`, `assets:dev`,
+  and `assets:build --vite`.
+- Generated project configs/dependencies for `klyro-api`, `klyro-vite`, and
+  `config/vite.py`, plus package scaffolds for resources/API controllers.
+- Documentation for Vite, HTMX, Alpine, API resources, pagination, OpenAPI,
+  React/Vue integration, deployment, and the v0.7 release scope.
+
+### Changed
+
+- Core routes now carry optional metadata used by API documentation.
+- Workspace and all distributions (core, CLI, database, infrastructure, security,
+  view, API, Vite) now report version `0.7.0`.
+- Generated projects depend on `klyro-api` and `klyro-vite` and resolve their
+  local workspace sources during source-checkout development.
+
+### Compatibility
+
+- v0.1.0–v0.6.0 public APIs remain available.
+- Route metadata, streaming response support, and URL helpers are additive.
+- Existing generated projects are not rewritten; only new projects use the v0.7
+  skeleton.
+- React, Vue, HTMX, and Alpine are not mandatory dependencies.
+
+### Verification
+
+- Full pytest suite: **402 passed, 9 skipped**.
+- Ruff, Ruff format, and strict mypy pass.
+- Bandit reports no unresolved findings.
+- pip-audit reports no known vulnerabilities; local workspace distributions are
+  not on PyPI and are reported as unauditable.
+- Wheel/sdist builds succeed for all eight distributions.
+- PostgreSQL/MySQL/Redis/S3 live services were not available; optional tests skip
+  and are not claimed as certified.
+- Vite process/build management is not implemented; only manifest/dev-server
+  integration and CLI invocation of the project's Node tooling are provided.
+
+## 0.6.0 — Full-stack views and presentation
+
+### Added
+
+- New `klyro-view` distribution wrapping Jinja2 behind `ViewEngine` and the
+  `View` facade, keeping Jinja2 out of `klyro-core`.
+- Template lookup, inheritance, layouts, includes, reusable components, filters,
+  globals, extensions, configurable directories, development reload, and
+  production compiled-template caching.
+- Automatic HTML/XML escaping by default and strict-undefined support.
+- `HTMLResponse`, `FileResponse`, and ASGI `StreamingResponse` integration.
+- Named route URL generation through `Application.url_for()`/`Router.url_for()`
+  and template `url()`, `current_route`, and `route_is()` helpers.
+- Pydantic-backed `Form`, session old-input/error retention, `Flash` messages,
+  and CSRF template integration.
+- `AssetManager` with safe path resolution, MIME detection, ETag/cache headers,
+  static middleware, content-hash fingerprinting, manifests, and an optional Vite
+  manifest/dev-server adapter.
+- `ErrorPages` for 400/401/403/404/405/419/422/429/500/503 with HTML/JSON
+  negotiation, custom status templates, and production-safe 500 output.
+- CLI commands `make:view`, `view:clear`, `assets:build`, and `assets:manifest`.
+- Updated generated skeleton: layouts, pages, components, error templates,
+  `resources/assets`, `public/`, `config/view.py`, `config/assets.py`,
+  `ViewServiceProvider`, and named example routes.
+- Documentation for views, assets, forms, configuration, CLI, and architecture.
+
+### Changed
+
+- Workspace and all distributions now report version `0.6.0`.
+- Generated projects depend on `klyro-view` and include its local workspace source.
+- Core routing adds named URL generation and per-request route metadata.
+- Core HTTP adds urlencoded form parsing and streaming response support.
+
+### Compatibility
+
+- v0.1.0–v0.5.1 public APIs remain available.
+- Existing generated projects are not rewritten; only new projects use the v0.6
+  skeleton.
+- `ViewServiceProvider` and view/assets configuration are additive.
+- API/JSON error responses remain JSON; HTML error pages are used only when the
+  request explicitly accepts `text/html`.
+
+### Verification
+
+- Full pytest suite: **383 passed, 9 skipped**.
+- Ruff, Ruff format, and strict mypy pass.
+- Bandit reports no unresolved findings.
+- pip-audit reports no known vulnerabilities; local workspace distributions are
+  not on PyPI and are reported as unauditable.
+- Wheel/sdist builds succeed for core, CLI, database, infrastructure, security,
+  and view packages.
+- PostgreSQL/MySQL/Redis/S3 live services were not available; optional tests skip
+  and are not claimed as certified.
+- Vite process/build management is not implemented; only manifest/dev-server URL
+  integration is provided.
+
 ## 0.5.1 — Security and authentication
 
 This release completes the requested v0.4.0 security scope on top of the existing

@@ -157,6 +157,8 @@ def test_name_helpers() -> None:
         "exception",
         "model",
         "policy",
+        "resource",
+        "api_controller",
     }
 
 
@@ -201,3 +203,73 @@ def test_make_policy_generates_valid_policy(project: Path) -> None:
     source = path.read_text(encoding="utf-8")
     assert "class PostPolicy(Policy)" in source
     compile(source, str(path), "exec")
+
+
+def test_make_view_generates_page_and_protects_files(project: Path) -> None:
+    first = runner.invoke(cli, ["make:view", "users/index"])
+    second = runner.invoke(cli, ["make:view", "users/index"])
+
+    assert first.exit_code == 0, first.output
+    path = project / "resources/views/pages/users/index.html"
+    assert path.is_file()
+    source = path.read_text(encoding="utf-8")
+    assert '{% extends "layouts/app.html" %}' in source
+    assert "Users Index" in source
+    assert "Created resources/views/pages/users/index.html" in first.output
+
+    assert second.exit_code != 0
+    assert "already exists" in second.output
+
+
+def test_view_and_asset_commands(project: Path) -> None:
+    cache = project / "storage/framework/views"
+    cache.mkdir(parents=True)
+    (cache / "stale.cache").write_text("stale", encoding="utf-8")
+
+    cleared = runner.invoke(cli, ["view:clear"])
+    built = runner.invoke(cli, ["assets:build"])
+    manifest = runner.invoke(cli, ["assets:manifest"])
+
+    assert cleared.exit_code == 0, cleared.output
+    assert not cache.exists()
+    assert built.exit_code == 0, built.output
+    assert (project / "public/static/manifest.json").is_file()
+    assert "css/app.css" in (project / "public/static/manifest.json").read_text(encoding="utf-8")
+    assert manifest.exit_code == 0, manifest.output
+    assert "css/app.css" in manifest.output
+
+
+def test_api_resource_and_controller_generators(project: Path) -> None:
+    resource = runner.invoke(cli, ["make:resource", "User"])
+    controller = runner.invoke(cli, ["make:api-controller", "User"])
+
+    assert resource.exit_code == 0, resource.output
+    assert controller.exit_code == 0, controller.output
+    resource_path = project / "app/resources/user_resource.py"
+    controller_path = project / "app/controllers/api/user_controller.py"
+    assert resource_path.is_file()
+    assert controller_path.is_file()
+    assert "class UserResource(Resource[Any])" in resource_path.read_text(encoding="utf-8")
+    assert "class UserController(Controller)" in controller_path.read_text(encoding="utf-8")
+    compile(resource_path.read_text(encoding="utf-8"), str(resource_path), "exec")
+    compile(controller_path.read_text(encoding="utf-8"), str(controller_path), "exec")
+
+    duplicate = runner.invoke(cli, ["make:resource", "User"])
+    assert duplicate.exit_code != 0
+    assert "already exists" in duplicate.output
+
+
+def test_api_docs_generates_openapi_json(project: Path) -> None:
+    result = runner.invoke(cli, ["api:docs", "--title", "Demo API", "--version", "1.0.0"])
+
+    assert result.exit_code == 0, result.output
+    assert '"openapi": "3.1.0"' in result.output
+    assert '"title": "Demo API"' in result.output
+    assert '"/api"' in result.output
+
+
+def test_assets_dev_requires_node_project(project: Path) -> None:
+    result = runner.invoke(cli, ["assets:dev"])
+
+    assert result.exit_code != 0
+    assert "package.json" in result.output

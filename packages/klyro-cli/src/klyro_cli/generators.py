@@ -15,12 +15,14 @@ __all__ = [
     "GeneratorSpec",
     "generate",
     "generate_auth",
+    "generate_view",
     "locate_project_root",
     "to_pascal_case",
     "to_snake_case",
 ]
 
 _NAME_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
+_VIEW_SEGMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*$")
 _WORD_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
 
@@ -111,6 +113,20 @@ GENERATOR_SPECS: dict[str, GeneratorSpec] = {
         template="model.py.tmpl",
         hint="Create a migration with klyro make:migration create_{table_name}_table.",
     ),
+    "resource": GeneratorSpec(
+        kind="resource",
+        directory="app/resources",
+        suffix="Resource",
+        template="resource.py.tmpl",
+        hint="Use {class_name} in an API controller response.",
+    ),
+    "api_controller": GeneratorSpec(
+        kind="api_controller",
+        directory="app/controllers/api",
+        suffix="Controller",
+        template="api_controller.py.tmpl",
+        hint="Register the controller with app.controller_action or app.controller.",
+    ),
     "policy": GeneratorSpec(
         kind="policy",
         directory="app/policies",
@@ -195,6 +211,20 @@ def _table_name(class_name: str) -> str:
     return f"{base}s"
 
 
+def _validate_view_name(name: str) -> str:
+    value = name.strip().replace("\\", "/").strip("/")
+    if value.endswith(".html"):
+        value = value[:-5]
+    parts = value.split("/")
+    if not value or any(not _VIEW_SEGMENT.fullmatch(part) for part in parts):
+        raise GeneratorError(
+            "View names must be relative paths made of letters, digits, underscores, and hyphens"
+        )
+    if any(part in {".", ".."} for part in parts):
+        raise GeneratorError("View names cannot contain '.' or '..' segments")
+    return "/".join(parts)
+
+
 def _render_template(template: str, class_name: str = "") -> str:
     resource = files("klyro_cli").joinpath("templates", "generators", template)
     source = resource.read_text(encoding="utf-8")
@@ -268,6 +298,37 @@ def generate(
         class_name=class_name,
         overwritten=overwritten,
         hint=spec.hint.format(class_name=class_name, table_name=_table_name(class_name)),
+    )
+
+
+def generate_view(
+    name: str,
+    *,
+    project_root: str | Path | None = None,
+    force: bool = False,
+) -> GeneratedArtifact:
+    """Generate a template under resources/views/pages."""
+    root = locate_project_root(project_root)
+    relative = _validate_view_name(name)
+    target = root / "resources" / "views" / "pages" / f"{relative}.html"
+    overwritten = target.exists()
+    if overwritten and not force:
+        raise GeneratorError(
+            f"{target.relative_to(root).as_posix()} already exists; use --force to overwrite"
+        )
+    title = relative.replace("/", " ").replace("-", " ").replace("_", " ").title()
+    source = _render_template("view.py.tmpl").replace("__TITLE__", title)
+    try:
+        _write_atomic(target, source)
+    except OSError as exc:
+        raise GeneratorError(f"Could not write {target}: {exc}") from exc
+    return GeneratedArtifact(
+        kind="view",
+        path=target,
+        project_root=root,
+        class_name=title,
+        overwritten=overwritten,
+        hint="Render this view with ViewEngine.render or the View facade.",
     )
 
 

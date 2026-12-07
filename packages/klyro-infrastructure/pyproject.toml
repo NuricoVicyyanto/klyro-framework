@@ -1,6 +1,6 @@
 [project]
 name = "klyro-infrastructure"
-version = "0.5.1"
+version = "0.8.0"
 description = "Klyro enterprise infrastructure: cache, queues, events, storage, scheduling, and observability"
 readme = "README.md"
 requires-python = ">=3.11"

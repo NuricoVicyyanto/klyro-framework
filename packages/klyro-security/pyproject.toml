@@ -1,6 +1,6 @@
 [project]
 name = "klyro-security"
-version = "0.5.1"
+version = "0.8.0"
 description = "Klyro authentication, authorization, sessions, and web security"
 readme = "README.md"
 requires-python = ">=3.11"

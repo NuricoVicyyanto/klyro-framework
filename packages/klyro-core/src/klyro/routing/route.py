@@ -79,6 +79,7 @@ class Route:
     path: str
     handler: Handler
     name: str | None = None
+    metadata: Mapping[str, Any] | None = None
     _pattern: re.Pattern[str] = field(init=False, repr=False, compare=False)
     _converters: dict[str, Callable[[str], str | int]] = field(
         init=False, repr=False, compare=False

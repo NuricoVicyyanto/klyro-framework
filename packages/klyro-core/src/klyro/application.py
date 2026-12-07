@@ -21,7 +21,7 @@ from klyro.exceptions import (
     ProviderError,
     ProviderRegistrationError,
 )
-from klyro.http import JSONResponse, Request, Response, TextResponse
+from klyro.http import JSONResponse, Request, Response, StreamingResponse, TextResponse
 from klyro.middleware import MiddlewareCallable, MiddlewareLike
 from klyro.providers import ServiceProvider, order_providers
 from klyro.routing import Handler, Route, Router
@@ -160,6 +160,25 @@ class Application:
         """Registered provider instances in registration order."""
         return tuple(self._providers.values())
 
+    @property
+    def middleware(self) -> tuple[MiddlewareLike, ...]:
+        """Registered middleware in outer-to-inner registration order."""
+        return tuple(self._middleware)
+
+    @property
+    def is_started(self) -> bool:
+        """Whether startup completed and shutdown has not run."""
+        return self._started
+
+    @property
+    def is_stopped(self) -> bool:
+        """Whether the application has been shut down."""
+        return self._stopped
+
+    def url_for(self, route_name: str, **params: str | int) -> str:
+        """Build a URL for a named route."""
+        return self._router.url_for(route_name, **params)
+
     # ------------------------------------------------------------------
     # Services and providers
     # ------------------------------------------------------------------
@@ -287,88 +306,174 @@ class Application:
         path: str,
         handler: Handler | None,
         name: str | None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> Handler | RouteDecorator:
         if handler is not None:
             if not callable(handler):
                 raise TypeError("Route handler must be callable")
-            self._router.add(method, path, handler, name=name)
+            self._router.add(method, path, handler, name=name, metadata=dict(metadata or {}))
             return handler
 
         def decorator(func: Handler) -> Handler:
-            self._router.add(method, path, func, name=name)
+            self._router.add(method, path, func, name=name, metadata=dict(metadata or {}))
             return func
 
         return decorator
 
     @overload
-    def get(self, path: str, handler: Handler, *, name: str | None = None) -> Handler: ...
+    def get(
+        self,
+        path: str,
+        handler: Handler,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> Handler: ...
 
     @overload
     def get(
-        self, path: str, handler: None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> RouteDecorator: ...
 
     def get(
-        self, path: str, handler: Handler | None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler | None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> Handler | RouteDecorator:
         """Register a GET route, directly or as a decorator."""
-        return self._route("GET", path, handler, name)
-
-    @overload
-    def post(self, path: str, handler: Handler, *, name: str | None = None) -> Handler: ...
+        return self._route("GET", path, handler, name, metadata)
 
     @overload
     def post(
-        self, path: str, handler: None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> Handler: ...
+
+    @overload
+    def post(
+        self,
+        path: str,
+        handler: None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> RouteDecorator: ...
 
     def post(
-        self, path: str, handler: Handler | None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler | None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> Handler | RouteDecorator:
         """Register a POST route, directly or as a decorator."""
-        return self._route("POST", path, handler, name)
-
-    @overload
-    def put(self, path: str, handler: Handler, *, name: str | None = None) -> Handler: ...
+        return self._route("POST", path, handler, name, metadata)
 
     @overload
     def put(
-        self, path: str, handler: None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> Handler: ...
+
+    @overload
+    def put(
+        self,
+        path: str,
+        handler: None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> RouteDecorator: ...
 
     def put(
-        self, path: str, handler: Handler | None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler | None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> Handler | RouteDecorator:
         """Register a PUT route, directly or as a decorator."""
-        return self._route("PUT", path, handler, name)
-
-    @overload
-    def patch(self, path: str, handler: Handler, *, name: str | None = None) -> Handler: ...
+        return self._route("PUT", path, handler, name, metadata)
 
     @overload
     def patch(
-        self, path: str, handler: None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> Handler: ...
+
+    @overload
+    def patch(
+        self,
+        path: str,
+        handler: None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> RouteDecorator: ...
 
     def patch(
-        self, path: str, handler: Handler | None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler | None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> Handler | RouteDecorator:
         """Register a PATCH route, directly or as a decorator."""
-        return self._route("PATCH", path, handler, name)
-
-    @overload
-    def delete(self, path: str, handler: Handler, *, name: str | None = None) -> Handler: ...
+        return self._route("PATCH", path, handler, name, metadata)
 
     @overload
     def delete(
-        self, path: str, handler: None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> Handler: ...
+
+    @overload
+    def delete(
+        self,
+        path: str,
+        handler: None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> RouteDecorator: ...
 
     def delete(
-        self, path: str, handler: Handler | None = None, *, name: str | None = None
+        self,
+        path: str,
+        handler: Handler | None = None,
+        *,
+        name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> Handler | RouteDecorator:
         """Register a DELETE route, directly or as a decorator."""
-        return self._route("DELETE", path, handler, name)
+        return self._route("DELETE", path, handler, name, metadata)
 
     # ------------------------------------------------------------------
     # Controllers
@@ -449,6 +554,7 @@ class Application:
         action: str,
         *,
         name: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> Route:
         """Register one controller action explicitly."""
         instance = self._resolve_controller(controller)
@@ -457,7 +563,13 @@ class Application:
             raise ControllerError(
                 f"Controller {type(instance).__qualname__} has no callable action {action!r}"
             )
-        return self._router.add(method, path, action_handler, name=name)
+        return self._router.add(
+            method,
+            path,
+            action_handler,
+            name=name,
+            metadata=dict(metadata or {}),
+        )
 
     # ------------------------------------------------------------------
     # Middleware and exception handlers
@@ -602,6 +714,23 @@ class Application:
         await self._send_response(scope, response, send)
 
     async def _send_response(self, scope: Scope, response: Response, send: Send) -> None:
+        if isinstance(response, StreamingResponse):
+            headers = response.headers.copy()
+            headers.remove("content-length")
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": response.status_code,
+                    "headers": headers.to_asgi(),
+                }
+            )
+            if scope.get("method") != "HEAD":
+                async for chunk in response.body_iterator:
+                    if chunk:
+                        await send({"type": "http.response.body", "body": chunk, "more_body": True})
+            await send({"type": "http.response.body", "body": b"", "more_body": False})
+            return
+
         headers = response.headers.copy()
         body = response.body
         status_code = response.status_code
@@ -661,6 +790,7 @@ class Application:
         All exceptions are converted to responses. This method is public for
         embedding and deterministic tests.
         """
+        request.state["app"] = self
         try:
             value = await self._run_pipeline(request)
             return self._to_response(value)
@@ -703,6 +833,9 @@ class Application:
     async def _dispatch(self, request: Request) -> Response:
         match = self._router.match(request.method, request.path)
         request._set_path_params(match.path_params)
+        request.state["route"] = match.route
+        request.state["route_name"] = match.route.name
+        request.state["route_path"] = match.route.path
         value = await self._invoke_handler(match.route.handler, request)
         return self._to_response(value)
 

@@ -1,13 +1,43 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
+from typing import Any
+from urllib.parse import quote
 
-from klyro.exceptions import MethodNotAllowedError, NotFoundError, RouteConflictError
+from klyro.exceptions import MethodNotAllowedError, NotFoundError, RouteConflictError, RouteError
 from klyro.routing.route import Handler, Route, RouteMatch
 
 __all__ = ["Router"]
 
 _METHODS = ("get", "post", "put", "patch", "delete")
+_PARAMETER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?::([A-Za-z_]+))?\}")
+
+
+def _build_route_url(route: Route, params: dict[str, str | int]) -> str:
+    used: set[str] = set()
+
+    def replace(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name not in params:
+            raise RouteError(f"Missing route parameter {name!r} for {route.name!r}")
+        used.add(name)
+        value = params[name]
+        if match.group(2) == "int":
+            try:
+                value = int(value)
+            except (TypeError, ValueError) as exc:
+                raise RouteError(
+                    f"Route parameter {name!r} for {route.name!r} must be an integer"
+                ) from exc
+        return quote(str(value), safe="")
+
+    path = _PARAMETER.sub(replace, route.path)
+    extra = set(params) - used
+    if extra:
+        names = ", ".join(sorted(extra))
+        raise RouteError(f"Unexpected route parameter(s) for {route.name!r}: {names}")
+    return path
 
 
 def _normalize_request_path(path: str) -> str:
@@ -47,6 +77,7 @@ class Router:
         handler: Handler,
         *,
         name: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> Route:
         """Register a route and return it.
 
@@ -54,7 +85,13 @@ class Router:
             RouteError: For invalid methods, paths, converters, or handlers.
             RouteConflictError: When the same method and normalized path exist.
         """
-        route = Route(method=method, path=path, handler=handler, name=name)
+        route = Route(
+            method=method,
+            path=path,
+            handler=handler,
+            name=name,
+            metadata=metadata,
+        )
         for existing in self._routes:
             if existing.method == route.method and existing.path == route.path:
                 raise RouteConflictError(
@@ -82,6 +119,15 @@ class Router:
     def delete(self, path: str, handler: Handler, *, name: str | None = None) -> Route:
         """Register a DELETE route."""
         return self.add("DELETE", path, handler, name=name)
+
+    def url_for(self, route_name: str, **params: str | int) -> str:
+        """Build a URL for a named route, validating required parameters."""
+        if not isinstance(route_name, str) or not route_name:
+            raise RouteError("Route names must be non-empty strings")
+        for route in self._routes:
+            if route.name == route_name:
+                return _build_route_url(route, params)
+        raise RouteError(f"Unknown route name: {route_name!r}")
 
     def match(self, method: str, path: str) -> RouteMatch:
         """Match a request path and method.

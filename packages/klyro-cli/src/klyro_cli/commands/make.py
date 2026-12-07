@@ -28,6 +28,8 @@ _LABELS = {
     "exception": "Exception",
     "model": "Model",
     "policy": "Policy",
+    "resource": "Resource",
+    "api_controller": "API controller",
 }
 
 
@@ -123,6 +125,24 @@ def make_model_command(name: str | None, force: bool, no_interaction: bool) -> N
 def make_policy_command(name: str | None, force: bool, no_interaction: bool) -> None:
     """Create an authorization policy in app/policies."""
     _run("policy", name, force, no_interaction)
+
+
+@click.command("make:resource")
+@_generator_options
+def make_resource_command(name: str | None, force: bool, no_interaction: bool) -> None:
+    """Create an API resource in app/resources."""
+    _run("resource", name, force, no_interaction)
+
+
+@click.command("make:api-controller")
+@_generator_options
+def make_api_controller_command(
+    name: str | None,
+    force: bool,
+    no_interaction: bool,
+) -> None:
+    """Create an API controller in app/controllers/api."""
+    _run("api_controller", name, force, no_interaction)
 
 
 @click.command("make:auth")

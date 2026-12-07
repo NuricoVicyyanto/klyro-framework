@@ -9,6 +9,7 @@ from klyro_infrastructure import (
     ScheduleRegistry,
     StorageManager,
 )
+from klyro_view import AssetManager, ViewEngine
 
 from app.providers.app_service_provider import AppServiceProvider
 from app.services.greeting import GreetingService
@@ -23,6 +24,7 @@ def test_configuration_namespaces_are_loaded() -> None:
     assert app.config.get_int("server.port") > 0
     assert app.config.get_str("logging.level")
     assert app.config.get_str("cache.default")
+    assert app.config.get_str("vite.dev_server")
 
 
 def test_environment_profile_is_available() -> None:
@@ -50,3 +52,5 @@ def test_infrastructure_services_are_registered() -> None:
     assert isinstance(app.container.resolve(ScheduleRegistry), ScheduleRegistry)
     assert isinstance(app.container.resolve(Metrics), Metrics)
     assert isinstance(app.container.resolve(HealthRegistry), HealthRegistry)
+    assert isinstance(app.container.resolve(ViewEngine), ViewEngine)
+    assert isinstance(app.container.resolve(AssetManager), AssetManager)

@@ -15,11 +15,12 @@ convention-driven developer experience. It is built directly on ASGI and mature
 Python infrastructure, without coupling the kernel to a particular server or
 deployment platform.
 
-> **Status:** v0.5.1 — enterprise infrastructure plus the v0.4 security scope.
-> Async cache, queues/workers, events, storage, scheduling, observability,
-> Argon2id authentication, sessions, hashed API tokens, password reset, RBAC,
-> policies, CSRF, CORS, rate limiting, and security audit events. The v0.1–v0.3
-> kernel, ORM, migrations, and generated application contracts remain compatible.
+> **Status:** v0.8.0 — testing, debugging, and developer tooling. In-process ASGI
+> test client, database isolation, factories, redacted diagnostics, opt-in
+> profiling, CLI doctor/test commands, and GitHub Actions quality gates, on top of
+> the v0.7 API/frontend, v0.6 views, v0.5 infrastructure, and v0.4 security scopes.
+> The v0.1–v0.3 kernel, ORM, migrations, and generated application contracts
+> remain compatible.
 
 ## Highlights
 
@@ -51,6 +52,23 @@ deployment platform.
 - Deny-by-default RBAC, gates, policies, and authorization middleware.
 - CSRF, explicit-origin CORS, security headers, trusted hosts/proxies, safe
   redirects, and memory/Redis rate limiting.
+- Jinja2 view engine with layouts, components, filters, globals, extensions,
+  autoescaping, development reload, and production caching.
+- HTML, file, and streaming responses; Pydantic forms with old input/errors;
+  flash messages; named route URL helpers; secure static assets; custom error
+  pages; optional Vite manifest integration.
+- Safe API resources with explicit fields, nested resources, collections, and
+  sensitive-field rejection; offset and HMAC-signed cursor pagination.
+- OpenAPI 3.1 generation from routes/Pydantic models, Swagger UI, ReDoc, bearer
+  and session security schemes, and `api:docs`.
+- HTMX detection/partials/headers and optional Alpine.js helpers.
+- Optional Vite dev-server/HMR/production-manifest integration without a custom
+  bundler.
+- In-process ASGI test client, lifecycle fixtures, dependency overrides, database
+  rollback/refresh harness, and Faker-backed factories.
+- Redacted request/route/DI/config diagnostics, development debug middleware, SQL
+  timing/N+1 profiling, job timing, and CLI `doctor`/`test` diagnostics.
+- GitHub Actions quality, coverage, security, and package build workflows.
 - CLI generators and database commands integrated with the existing command
   registry.
 - Strict typing, Ruff, mypy, and deterministic SQLite-certified tests.
@@ -60,9 +78,15 @@ deployment platform.
 - Python 3.11+
 - [uv](https://docs.astral.sh/uv/)
 
+## Documentation
+
+The complete documentation map is in **[docs/index.md](docs/index.md)**. It
+groups getting started, database, infrastructure, security, views, operations,
+and historical release plans.
+
 ## Installation
 
-Klyro v0.5.1 is developed and consumed from this monorepo:
+Klyro v0.8.0 is developed and consumed from this monorepo:
 
 ```bash
 git clone https://github.com/NuricoVicyyanto/klyro-framework.git
@@ -78,6 +102,10 @@ Installable distributions:
 - `klyro-database` — database engine, ORM, migrations, seeders (import: `klyro_database`)
 - `klyro-infrastructure` — cache, queue, events, storage, scheduler, observability (import: `klyro_infrastructure`)
 - `klyro-security` — authentication, sessions, tokens, RBAC, web security (import: `klyro_security`)
+- `klyro-view` — Jinja2 views, HTML/streaming responses, assets, forms, errors (import: `klyro_view`)
+- `klyro-api` — API resources, pagination, OpenAPI 3.1 (import: `klyro_api`)
+- `klyro-vite` — optional Vite manifest, HMR, and asset helpers (import: `klyro_vite`)
+- `klyro-testing` — test client, database harness, factories, diagnostics, profiling (import: `klyro_testing`)
 
 Optional infrastructure extras:
 
@@ -105,14 +133,10 @@ uv sync
 uv run klyro serve
 ```
 
-Open <http://127.0.0.1:8000>. The default page is a controller-rendered
-developer dashboard with request middleware, a service provider, and an async
-SQLite database manager. JSON is available at `/api`, with database health at
-`/health`.
-
-<p align="center">
-  <img src="assets/klyro-dashboard-preview.png" alt="Klyro generated application dashboard" width="100%">
-</p>
+Open <http://127.0.0.1:8000>. The default page is a single full-screen,
+controller-rendered landing page with request middleware, a service provider,
+and an async SQLite database manager. JSON is available at `/api`, with database
+health at `/health`.
 
 When Klyro is installed from this source checkout, `klyro new` adds local
 `[tool.uv.sources]` paths so generated projects use the local framework packages.
@@ -156,7 +180,7 @@ async with manager.transaction() as session:
 ```
 
 Sessions are created per context and are never global. See
-[docs/queries.md](docs/queries.md) and [docs/transactions.md](docs/transactions.md).
+[docs/database/queries.md](docs/database/queries.md) and [docs/database/transactions.md](docs/database/transactions.md).
 
 ## Infrastructure quick start
 
@@ -192,7 +216,7 @@ uv run klyro schedule:run
 The generated application registers `InfrastructureServiceProvider` and provides
 memory/local defaults. Redis, S3-compatible storage, and OpenTelemetry are
 optional extras; the repository does not claim them as live-certified unless the
-corresponding services are configured. See [docs/infrastructure.md](docs/infrastructure.md).
+corresponding services are configured. See [docs/infrastructure/index.md](docs/infrastructure/index.md).
 
 ## Security quick start
 
@@ -217,8 +241,78 @@ if await auth.can(request, "users.update"):
 
 Argon2id hashing runs off the event loop. API and reset tokens are stored only as
 hashes. Session cookies are HttpOnly, SameSite=Lax, and Secure on HTTPS/production.
-Authorization is deny-by-default. See [docs/authentication.md](docs/authentication.md),
-[docs/authorization.md](docs/authorization.md), and [docs/web-security.md](docs/web-security.md).
+Authorization is deny-by-default. See [docs/security/authentication.md](docs/security/authentication.md),
+[docs/security/authorization.md](docs/security/authorization.md), and [docs/security/web-security.md](docs/security/web-security.md).
+
+## Views and assets quick start
+
+```python
+from klyro_view import View
+
+return View.render("pages/home.html", {"title": "Welcome"}, request=request)
+```
+
+```bash
+uv run klyro make:view users/index
+uv run klyro assets:build
+uv run klyro view:clear
+```
+
+The generated skeleton includes `layouts/app.html`, `pages/home.html`,
+`components/`, `errors/`, `resources/assets`, and `public/`. Jinja2 autoescapes
+HTML by default. `assets:build` fingerprints local assets; Vite integration is
+optional and manifest-based. See [docs/frontend/views.md](docs/frontend/views.md),
+[docs/frontend/assets.md](docs/frontend/assets.md), and [docs/frontend/forms.md](docs/frontend/forms.md).
+
+## API and frontend quick start
+
+```python
+from klyro_api import Resource, ResourceCollection
+
+
+class UserResource(Resource[User]):
+    type = "users"
+    fields = ("id", "email", "name")
+```
+
+```bash
+uv run klyro make:resource UserResource
+uv run klyro make:api-controller UserController
+uv run klyro api:docs --output openapi.json
+uv run klyro assets:dev
+uv run klyro assets:build --vite
+```
+
+Resources expose only declared fields and reject sensitive names. Cursor
+pagination uses HMAC-signed deterministic keyset tokens. OpenAPI documents reuse
+Pydantic schemas and can mount Swagger UI/ReDoc. HTMX and Alpine helpers live in
+`klyro-view`; Vite is optional and does not make Node a runtime dependency.
+See [docs/api/index.md](docs/api/index.md), [docs/frontend/vite.md](docs/frontend/vite.md), and
+[docs/frontend/htmx-alpine.md](docs/frontend/htmx-alpine.md).
+
+## Testing quick start
+
+```python
+from klyro_testing import TestClient
+
+async with TestClient(app) as client:
+    response = await client.get("/")
+    response.assert_ok()
+```
+
+```bash
+uv run klyro test
+uv run klyro test --coverage --cov-fail-under 80
+uv run klyro doctor
+uv run klyro debug:routes
+uv run klyro debug:config
+```
+
+Database harnesses reject production URLs, and factories work with the existing
+Klyro ORM. Debug output is redacted; profiling is opt-in and disabled in
+production by default. See [docs/testing/index.md](docs/testing/index.md),
+[docs/testing/debugging.md](docs/testing/debugging.md), [docs/testing/profiling.md](docs/testing/profiling.md),
+and [docs/testing/quality.md](docs/testing/quality.md).
 
 ## Repository layout
 
@@ -228,27 +322,13 @@ packages/klyro-cli/       CLI, generators, project template (import: klyro_cli)
 packages/klyro-database/  Async database engine and ORM (import: klyro_database)
 packages/klyro-infrastructure/  Cache, queues, events, storage, scheduler, observability
 packages/klyro-security/  Authentication, authorization, sessions, tokens, web security
+packages/klyro-view/      Jinja2 views, assets, forms, HTML/streaming responses
+packages/klyro-api/       API resources, pagination, OpenAPI 3.1
+packages/klyro-vite/      Optional Vite manifest/dev-server/HMR helpers
+packages/klyro-testing/   Test client, database harness, factories, diagnostics
 packages/klyro-*/tests/   Package unit/integration tests
 tests/integration/        Cross-package and acceptance tests
-docs/architecture.md      v0.5.1 architecture and contracts
-docs/infrastructure.md    Cache, queue, storage, scheduler, observability guide
-docs/authentication.md    Authentication, sessions, tokens, password reset
-docs/authorization.md     Roles, permissions, gates, policies, middleware
-docs/web-security.md      CSRF, CORS, rate limits, headers, proxies, redirects
-docs/database.md          Database configuration and connection manager
-docs/models.md            ORM model guide
-docs/queries.md           Query builder guide
-docs/relationships.md     Relationship and eager-loading guide
-docs/migrations.md        Alembic migration guide
-docs/schema.md            Schema builder guide
-docs/transactions.md      Session and transaction guide
-docs/seeders.md           Seeder and factory guide
-docs/database-compatibility.md  Driver compatibility matrix
-docs/controllers.md       Controller guide
-docs/providers.md         Service provider guide
-docs/configuration.md     Configuration guide
-docs/environment.md       Environment guide
-docs/cli.md               CLI reference
+docs/                     Documentation by category; start at docs/index.md
 ```
 
 ## Application structure
@@ -262,13 +342,16 @@ app/
   providers/
   services/
 bootstrap/       application factory and ASGI entry point (bootstrap.app:app)
-config/          app, server, database, cache, queue, storage, scheduler, logging
+config/          app, server, database, infrastructure, security, views, assets
 database/        migrations and seeders
-app/schedules.py recurring task registration
 resources/
+  views/         layouts, pages, components, error templates
+  assets/        CSS, JavaScript, images
+public/           public static files
 routes/
 storage/
 tests/
+app/schedules.py recurring task registration
 .env.example
 pyproject.toml
 README.md
@@ -284,7 +367,7 @@ README.md
 
 PostgreSQL/MySQL integration tests run only when `KLYRO_TEST_POSTGRES_URL` or
 `KLYRO_TEST_MYSQL_URL` points to a real service. The framework never requires
-Docker. See [docs/database-compatibility.md](docs/database-compatibility.md).
+Docker. See [docs/database/compatibility.md](docs/database/compatibility.md).
 
 ## Controllers, services, and providers
 
@@ -309,7 +392,7 @@ app.controller("/", HomeController, only=("index",))
 
 Conventional actions are `index`, `show`, `store`, `update`, and `destroy`.
 Controllers use the existing container and request/path/service injection. See
-[docs/controllers.md](docs/controllers.md) and [docs/providers.md](docs/providers.md).
+[docs/framework/controllers.md](docs/framework/controllers.md) and [docs/framework/providers.md](docs/framework/providers.md).
 
 ## Configuration and environment
 
@@ -319,8 +402,8 @@ Environment precedence is process environment > `.env.{profile}` > `.env`.
 Profiles are `development`, `testing`, and `production`. Production forces debug
 off, and secret-named values are masked in config/environment repr output.
 
-See [docs/configuration.md](docs/configuration.md) and
-[docs/environment.md](docs/environment.md).
+See [docs/framework/configuration.md](docs/framework/configuration.md) and
+[docs/framework/environment.md](docs/framework/environment.md).
 
 ## Generators and CLI
 
@@ -347,12 +430,27 @@ klyro queue:retry JOB_ID [--all]
 klyro queue:flush [--force]
 klyro schedule:list
 klyro schedule:run
+klyro make:view users/index
+klyro view:clear
+klyro assets:build
+klyro assets:build --vite
+klyro assets:dev
+klyro assets:manifest
+klyro make:resource UserResource
+klyro make:api-controller UserController
+klyro api:docs --output openapi.json
+klyro test [--coverage]
+klyro doctor
+klyro config:check
+klyro db:check
+klyro debug:routes
+klyro debug:config
 ```
 
 Destructive migration commands require confirmation. `--force` is the explicit
 non-interactive approval flag; production destructive migrations always require
 it. The CLI keeps the existing command registry, isolated CLI builder, test
-utility, and exit-code conventions. See [docs/cli.md](docs/cli.md).
+utility, and exit-code conventions. See [docs/framework/cli.md](docs/framework/cli.md).
 
 ## Development
 
@@ -364,23 +462,28 @@ uv run ruff format --check .
 uv run mypy
 ```
 
-The suite covers core/CLI/database/infrastructure/security unit tests, SQLite
+The suite covers core/CLI/database/infrastructure/security/view unit tests, SQLite
 integration tests, migrations, transactions, relationships, schema operations,
 seeders, factories, cache TTL/namespaces, queue retries/timeouts/failures, events
 and queued listeners, local storage and path security, scheduler triggers/locks,
 observability, Argon2id hashing, authentication, session fixation/expiry, hashed
-API tokens, password reset, RBAC/policies, CSRF/CORS/rate limits, generated-project
-acceptance, and a live Uvicorn server. PostgreSQL/MySQL/Redis/S3 tests skip unless
-explicit service URLs are configured.
+API tokens, password reset, RBAC/policies, CSRF/CORS/rate limits, Jinja2
+inheritance/components/escaping, URL helpers, static asset security, forms/flash,
+custom error pages, API resources/pagination/OpenAPI, Vite manifests/HMR, HTMX and
+Alpine helpers, in-process ASGI testing, database isolation, factories, redacted
+diagnostics, profiling, CLI doctor/test commands, generated-project acceptance, and
+a live Uvicorn server.
+PostgreSQL/MySQL/Redis/S3 tests skip unless explicit service URLs are configured.
 
 ## Architecture
 
-See [docs/architecture.md](docs/architecture.md) for package boundaries, database
+See [docs/framework/architecture.md](docs/framework/architecture.md) for package boundaries, database
 and infrastructure lifecycles, public contracts, security boundaries, and
 acceptance verification. The implementation plan is in
-[docs/v0.5.0-plan.md](docs/v0.5.0-plan.md). The requested v0.4 security scope is
-documented in [docs/v0.4.0-security-plan.md](docs/v0.4.0-security-plan.md).
-Release history is in [CHANGELOG.md](CHANGELOG.md).
+[docs/releases/v0.8.0.md](docs/releases/v0.8.0.md). v0.7 API/frontend, v0.6 views, v0.5
+infrastructure, and v0.4 security plans are also documented. Release history is in
+[CHANGELOG.md](CHANGELOG.md). PyPI build and upload instructions are in
+[docs/operations/releasing.md](docs/operations/releasing.md).
 
 ## Community
 

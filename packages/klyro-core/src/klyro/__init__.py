@@ -35,6 +35,7 @@ from klyro.http import QueryParams as QueryParams
 from klyro.http import RedirectResponse as RedirectResponse
 from klyro.http import Request as Request
 from klyro.http import Response as Response
+from klyro.http import StreamingResponse as StreamingResponse
 from klyro.http import TextResponse as TextResponse
 from klyro.middleware import Middleware as Middleware
 from klyro.middleware import MiddlewareLike as MiddlewareLike
@@ -91,6 +92,7 @@ __all__ = [
     "Secret",
     "Service",
     "ServiceProvider",
+    "StreamingResponse",
     "TextResponse",
     "__version__",
     "discover_providers",

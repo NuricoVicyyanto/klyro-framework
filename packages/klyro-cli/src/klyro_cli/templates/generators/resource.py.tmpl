@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+from typing import Any
+
+from klyro_api import Resource
+
+
+class __CLASS_NAME__(Resource[Any]):
+    """Explicit API resource. Add only fields that are safe to expose."""
+
+    type = "__TABLE_NAME__"
+    fields = ("id",)

@@ -1,6 +1,6 @@
 # __PROJECT_NAME__
 
-A Klyro 0.5.1 application.
+A Klyro 0.8.0 application.
 
 ## Requirements
 
@@ -14,8 +14,8 @@ uv sync
 uv run klyro serve
 ```
 
-Open <http://127.0.0.1:8000>. The home route is a controller-rendered landing
-page. JSON is available at `/api`, with a database-backed health check at
+Open <http://127.0.0.1:8000>. The home route is a single-page controller-rendered
+landing screen. JSON is available at `/api`, with a database-backed health check at
 `/health`.
 
 ## Structure
@@ -31,7 +31,10 @@ app/
 bootstrap/        Application factory and ASGI entry point
 config/           Namespaced configuration modules
 database/         Migrations and seeders
-resources/        Views and application resources
+resources/
+  views/          Layouts, pages, components, error templates
+  assets/         CSS, JavaScript, images
+public/           Public/static files
 routes/           Route registration
 storage/          Local application storage
 tests/            Application tests
@@ -40,7 +43,7 @@ app/schedules.py  Recurring task registration
 
 ## Routes
 
-- `GET /` — developer landing page
+- `GET /` — single-page landing screen
 - `GET /api` — application information as JSON
 - `GET /health` — database health check
 - `POST /echo` — echo a JSON payload
@@ -49,11 +52,11 @@ app/schedules.py  Recurring task registration
 `routes/web.py` registers the example controller:
 
 ```python
-app.controller("/", HomeController, only=("index",))
-app.controller_action("GET", "/api", HomeController, "api")
-app.controller_action("GET", "/health", HomeController, "health")
-app.controller_action("POST", "/echo", HomeController, "echo")
-app.controller_action("GET", "/hello/{name}", HomeController, "greet")
+app.controller_action("GET", "/", HomeController, "index", name="home")
+app.controller_action("GET", "/api", HomeController, "api", name="api.info")
+app.controller_action("GET", "/health", HomeController, "health", name="health")
+app.controller_action("POST", "/echo", HomeController, "echo", name="echo")
+app.controller_action("GET", "/hello/{name}", HomeController, "greet", name="greet")
 ```
 
 Conventional controller actions are `index`, `show`, `store`, `update`, and
@@ -138,6 +141,50 @@ The in-memory queue is process-local. Use Redis for jobs shared between web and
 worker processes. Redis, S3, and tracing are optional extras and are not claimed
 as live-tested unless their services are configured.
 
+## Views and assets
+
+The home page is rendered with Jinja2 through `ViewEngine`:
+
+```python
+return self.views.render("pages/home.html", context, request=request)
+```
+
+Templates live under `resources/views` with `layouts/`, `pages/`, `components/`,
+and `errors/`. HTML is escaped by default. `url()` generates named-route URLs and
+`asset()` resolves static assets.
+
+```bash
+uv run klyro make:view users/index
+uv run klyro assets:build
+uv run klyro view:clear
+```
+
+`assets:build` fingerprints local assets into `public/static`. Vite is optional
+and manifest-based. See the framework documentation for views, assets, and forms.
+
+## API resources and OpenAPI
+
+API resource, pagination, and OpenAPI tooling comes from `klyro-api`.
+
+```bash
+uv run klyro make:resource UserResource
+uv run klyro make:api-controller UserController
+uv run klyro api:docs --output openapi.json
+```
+
+Resources expose only declared fields and reject sensitive names. OpenAPI
+documents are generated from `/api` routes and Pydantic request/response models.
+
+## Vite and HTMX
+
+Vite is optional (`klyro-vite`). Configure `config/vite.py`, run the Vite dev
+server with `uv run klyro assets:dev`, and build prebuilt assets with
+`uv run klyro assets:build --vite`. Node is not required at runtime for prebuilt
+assets.
+
+HTMX detection, partial rendering, and response headers are available from
+`klyro_view.htmx`. Alpine.js helpers are available from `klyro_view.alpine`.
+
 ## Authentication and authorization
 
 Run `uv run klyro make:auth` to create `config/security.py`, a minimal User
@@ -187,10 +234,13 @@ revision.
 ## Test and quality checks
 
 ```bash
+uv run klyro test
+uv run klyro test --coverage --cov-fail-under 80
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
+uv run klyro doctor
 ```
 
 ## Local framework development

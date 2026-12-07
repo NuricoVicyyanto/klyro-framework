@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from klyro_cli.project import create_project
+from klyro_cli.testing import invoke_cli
+
+
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    create_project("demo", cwd=tmp_path)
+    monkeypatch.chdir(tmp_path / "demo")
+    return tmp_path / "demo"
+
+
+def test_config_check_and_redacted_debug_output(
+    project: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql+asyncpg://user:supersecret@localhost/app",
+    )
+    checked = invoke_cli(["config:check"], cwd=project)
+    debug = invoke_cli(["debug:config"], cwd=project)
+
+    assert checked.exit_code == 0, checked.output
+    assert "Configuration OK" in checked.output
+    assert debug.exit_code == 0, debug.output
+    assert "supersecret" not in debug.output
+    assert "***REDACTED***" in debug.output
+
+
+def test_debug_routes_and_db_check(project: Path) -> None:
+    routes = invoke_cli(["debug:routes"], cwd=project)
+    database = invoke_cli(["db:check"], cwd=project)
+
+    assert routes.exit_code == 0, routes.output
+    assert "/api" in routes.output
+    assert "home_controller" in routes.output
+    assert database.exit_code == 0, database.output
+    assert "ok default (sqlite)" in database.output
+
+
+def test_doctor_and_test_commands(project: Path) -> None:
+    doctor = invoke_cli(["doctor"], cwd=project)
+    tested = invoke_cli(["test", "--", "-q"], cwd=project)
+
+    assert doctor.exit_code == 0, doctor.output
+    assert "[OK] Python" in doctor.output
+    assert "[OK] Klyro" in doctor.output
+    assert tested.exit_code == 0, tested.output
+    assert "passed" in tested.output

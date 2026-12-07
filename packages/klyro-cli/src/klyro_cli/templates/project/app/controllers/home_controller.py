@@ -1,52 +1,47 @@
 from __future__ import annotations
 
-import html
 import platform
 from datetime import date
-from pathlib import Path
 
 from klyro import Config, Controller, JSONResponse, Request, Response, __version__
 from klyro_database import DatabaseManager
+from klyro_view import ViewEngine
 
 from app.services.greeting import GreetingService
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_WELCOME_PAGE = _PROJECT_ROOT / "resources" / "views" / "welcome.html"
-
 
 class HomeController(Controller):
-    """Example controller with constructor, request, and service injection."""
+    """Example controller with constructor, request, service, and view injection."""
 
     def __init__(
         self,
         greeting: GreetingService,
         config: Config,
         database: DatabaseManager,
+        views: ViewEngine,
     ) -> None:
         self.greeting = greeting
         self.config = config
         self.database = database
+        self.views = views
         self.environment = config.get_str("app.env", "development")
-        self._page = _WELCOME_PAGE.read_text(encoding="utf-8")
 
     async def index(self, request: Request) -> Response:
-        """Render the default developer landing page."""
-        request_id = str(request.state.get("request_id", "unknown"))
-        page = self._page
-        replacements = {
-            "{{APP_NAME}}": self.greeting.name,
-            "{{APP_MESSAGE}}": self.greeting.message(),
-            "{{ENVIRONMENT}}": self.environment,
-            "{{REQUEST_ID}}": request_id,
-            "{{KLYRO_VERSION}}": __version__,
-            "{{PYTHON_VERSION}}": platform.python_version(),
-            "{{DATABASE_CONNECTION}}": self.database.config.default,
-            "{{DATABASE_DRIVER}}": self.database.config.default_connection.driver.value,
-            "{{YEAR}}": str(date.today().year),
-        }
-        for placeholder, value in replacements.items():
-            page = page.replace(placeholder, html.escape(value))
-        return Response(page, media_type="text/html; charset=utf-8")
+        """Render the default single-page landing screen."""
+        return self.views.render(
+            "pages/home.html",
+            {
+                "app_name": self.greeting.name,
+                "app_message": self.greeting.message(),
+                "environment": self.environment,
+                "request_id": str(request.state.get("request_id", "unknown")),
+                "klyro_version": __version__,
+                "python_version": platform.python_version(),
+                "database_driver": self.database.config.default_connection.driver.value,
+                "year": str(date.today().year),
+            },
+            request=request,
+        )
 
     async def api(self, request: Request) -> JSONResponse:
         """Return the application info JSON endpoint."""

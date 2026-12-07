@@ -4,6 +4,7 @@ import json
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any, TypeVar
+from urllib.parse import parse_qs
 
 from pydantic import BaseModel, ValidationError
 
@@ -191,6 +192,19 @@ class Request:
             return json.loads(self._body)
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             raise HTTPException(400, "Invalid JSON body") from exc
+
+    def form(self) -> dict[str, str | list[str]]:
+        """Parse an ``application/x-www-form-urlencoded`` body.
+
+        Repeated fields become lists; single fields become strings. Other
+        content types return an empty mapping. Multipart parsing is not
+        implemented.
+        """
+        content_type = self.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if content_type != "application/x-www-form-urlencoded":
+            return {}
+        parsed = parse_qs(self.text(), keep_blank_values=True)
+        return {key: values[0] if len(values) == 1 else values for key, values in parsed.items()}
 
     def validate(self, model: type[_ModelT]) -> _ModelT:
         """Validate the JSON body against a Pydantic model.

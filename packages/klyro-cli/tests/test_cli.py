@@ -48,6 +48,9 @@ def test_new_creates_complete_project(tmp_path: Path, monkeypatch: pytest.Monkey
     for relative in (
         "app/__init__.py",
         "app/controllers/home_controller.py",
+        "app/controllers/api/__init__.py",
+        "app/resources/__init__.py",
+        "app/policies/__init__.py",
         "app/exceptions/__init__.py",
         "app/models/__init__.py",
         "app/providers/app_service_provider.py",
@@ -63,10 +66,19 @@ def test_new_creates_complete_project(tmp_path: Path, monkeypatch: pytest.Monkey
         "config/queue.py",
         "config/scheduler.py",
         "config/storage.py",
+        "config/view.py",
+        "config/assets.py",
+        "config/vite.py",
         "database/.gitkeep",
         "database/seeders/__init__.py",
-        "resources/.gitkeep",
-        "resources/views/welcome.html",
+        "resources/views/layouts/app.html",
+        "resources/views/pages/home.html",
+        "resources/views/components/badge.html",
+        "resources/views/errors/404.html",
+        "resources/views/errors/500.html",
+        "resources/assets/css/app.css",
+        "resources/assets/js/app.js",
+        "public/.gitkeep",
         "routes/web.py",
         "storage/.gitkeep",
         "tests/test_app.py",
@@ -85,7 +97,10 @@ def test_new_creates_complete_project(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "__KLYRO_SOURCES__" not in all_text
     pyproject = (project / "pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "hello-world"' in pyproject
-    assert "klyro-database>=0.5.1" in pyproject
+    assert "klyro-database>=0.8.0" in pyproject
+    assert "klyro-view>=0.8.0" in pyproject
+    assert "klyro-api>=0.8.0" in pyproject
+    assert "klyro-vite>=0.8.0" in pyproject
     assert "APP_NAME=hello-world" in (project / ".env.example").read_text(encoding="utf-8")
     assert "Created Klyro application" in result.output
     assert "uv run klyro serve" in result.output

@@ -11,10 +11,14 @@ from importlib.resources import as_file, files
 from pathlib import Path
 
 import klyro
+import klyro_api
 import klyro_cli
 import klyro_database
 import klyro_infrastructure
 import klyro_security
+import klyro_testing
+import klyro_view
+import klyro_vite
 
 __all__ = ["ProjectGenerationError", "create_project", "validate_project_name"]
 
@@ -24,6 +28,10 @@ _CLI_DISTRIBUTION = "klyro-cli"
 _DATABASE_DISTRIBUTION = "klyro-database"
 _INFRASTRUCTURE_DISTRIBUTION = "klyro-infrastructure"
 _SECURITY_DISTRIBUTION = "klyro-security"
+_VIEW_DISTRIBUTION = "klyro-view"
+_API_DISTRIBUTION = "klyro-api"
+_VITE_DISTRIBUTION = "klyro-vite"
+_TESTING_DISTRIBUTION = "klyro-testing"
 
 
 class ProjectGenerationError(Exception):
@@ -83,6 +91,10 @@ def _local_sources() -> dict[str, Path]:
         klyro_infrastructure.__file__, _INFRASTRUCTURE_DISTRIBUTION
     )
     security_root = _project_root_for(klyro_security.__file__, _SECURITY_DISTRIBUTION)
+    view_root = _project_root_for(klyro_view.__file__, _VIEW_DISTRIBUTION)
+    api_root = _project_root_for(klyro_api.__file__, _API_DISTRIBUTION)
+    vite_root = _project_root_for(klyro_vite.__file__, _VITE_DISTRIBUTION)
+    testing_root = _project_root_for(klyro_testing.__file__, _TESTING_DISTRIBUTION)
     if core_root is not None:
         roots[_CORE_DISTRIBUTION] = core_root
     if cli_root is not None:
@@ -93,6 +105,14 @@ def _local_sources() -> dict[str, Path]:
         roots[_INFRASTRUCTURE_DISTRIBUTION] = infrastructure_root
     if security_root is not None:
         roots[_SECURITY_DISTRIBUTION] = security_root
+    if view_root is not None:
+        roots[_VIEW_DISTRIBUTION] = view_root
+    if api_root is not None:
+        roots[_API_DISTRIBUTION] = api_root
+    if vite_root is not None:
+        roots[_VITE_DISTRIBUTION] = vite_root
+    if testing_root is not None:
+        roots[_TESTING_DISTRIBUTION] = testing_root
     return roots
 
 

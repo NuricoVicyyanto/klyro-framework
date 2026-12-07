@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import AsyncIterator, Iterable, Mapping
 from http import HTTPStatus
 from typing import Any
 
 from klyro.http.headers import Headers
 
-__all__ = ["JSONResponse", "RedirectResponse", "Response", "TextResponse"]
+__all__ = [
+    "JSONResponse",
+    "RedirectResponse",
+    "Response",
+    "StreamingResponse",
+    "TextResponse",
+]
 
 
 class Response:
@@ -49,6 +55,26 @@ class Response:
             f"{type(self).__name__}(status_code={self.status_code}, "
             f"content_type={self.headers.get('content-type')!r}, body={self.body[:32]!r})"
         )
+
+
+class StreamingResponse(Response):
+    """A response whose body is produced asynchronously in chunks."""
+
+    def __init__(
+        self,
+        body_iterator: AsyncIterator[bytes],
+        *,
+        status_code: int = 200,
+        headers: Mapping[str, str] | Iterable[tuple[str, str]] | Headers | None = None,
+        media_type: str | None = None,
+    ) -> None:
+        super().__init__(
+            b"",
+            status_code=status_code,
+            headers=headers,
+            media_type=media_type,
+        )
+        self.body_iterator = body_iterator
 
 
 class JSONResponse(Response):

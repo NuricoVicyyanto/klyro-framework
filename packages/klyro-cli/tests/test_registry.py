@@ -33,7 +33,10 @@ def test_default_registry_discovers_commands() -> None:
         "make:exception",
         "make:model",
         "make:policy",
+        "make:resource",
         "make:auth",
+        "make:api-controller",
+        "make:view",
         "make:migration",
         "migrate",
         "migrate:status",
@@ -48,8 +51,19 @@ def test_default_registry_discovers_commands() -> None:
         "queue:flush",
         "schedule:run",
         "schedule:list",
+        "api:docs",
+        "test",
+        "doctor",
+        "config:check",
+        "db:check",
+        "debug:routes",
+        "debug:config",
+        "view:clear",
+        "assets:build",
+        "assets:dev",
+        "assets:manifest",
     )
-    assert len(registry) == 26
+    assert len(registry) == 40
     assert "new" in registry
     assert registry.get("new") is not None
     assert registry.get("missing") is None
@@ -97,7 +111,10 @@ def test_default_cli_lists_generators_and_commands() -> None:
         "make:exception",
         "make:model",
         "make:policy",
+        "make:resource",
         "make:auth",
+        "make:api-controller",
+        "make:view",
         "make:migration",
         "migrate",
         "migrate:status",
@@ -112,6 +129,17 @@ def test_default_cli_lists_generators_and_commands() -> None:
         "queue:flush",
         "schedule:run",
         "schedule:list",
+        "api:docs",
+        "test",
+        "doctor",
+        "config:check",
+        "db:check",
+        "debug:routes",
+        "debug:config",
+        "view:clear",
+        "assets:build",
+        "assets:dev",
+        "assets:manifest",
     ):
         assert command in result.output
 

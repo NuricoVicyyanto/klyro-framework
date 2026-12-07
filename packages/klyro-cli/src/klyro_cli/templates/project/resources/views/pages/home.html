@@ -1,0 +1,30 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}{{ app_name }}{% endblock %}
+
+{% block content %}
+<main>
+  <div class="mark" aria-hidden="true">K</div>
+  <p class="eyebrow">Klyro {{ klyro_version }}</p>
+  <h1>Your application is <em>live.</em></h1>
+  <p class="message">{{ app_message }}</p>
+
+  <div class="meta">
+    {% include "components/badge.html" with context %}
+    <span>Python {{ python_version }}</span>
+    <span>{{ database_driver }}</span>
+  </div>
+
+  <nav aria-label="Application links">
+    <a href="{{ url('home') }}">Home</a>
+    <a href="{{ url('api.info') }}">API</a>
+    <a href="{{ url('health') }}">Health</a>
+    <a href="{{ url('greet', name='Klyro') }}">Example</a>
+  </nav>
+
+  <footer>
+    {{ app_name }} · {{ year }}<br>
+    <span>Request {{ request_id }}</span>
+  </footer>
+</main>
+{% endblock %}

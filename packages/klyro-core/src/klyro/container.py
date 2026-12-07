@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import inspect
 import types
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, TypeVar, Union, cast, get_args, get_origin, get_type_hints
@@ -67,6 +68,7 @@ class Container:
         "_close_hooks",
         "_closed",
         "_created_singletons",
+        "_overrides",
         "_resolving",
     )
 
@@ -74,6 +76,7 @@ class Container:
         self._bindings: dict[Abstract, _Binding] = {}
         self._created_singletons: list[Any] = []
         self._close_hooks: list[Callable[[], None]] = []
+        self._overrides: list[tuple[Abstract, _Binding | None]] = []
         self._resolving: list[Abstract] = []
         self._closed = False
 
@@ -134,6 +137,51 @@ class Container:
     def has(self, abstract: Abstract) -> bool:
         """Return whether an explicit binding exists for ``abstract``."""
         return _normalize_abstract(abstract) in self._bindings
+
+    @property
+    def binding_keys(self) -> tuple[str, ...]:
+        """Human-readable binding names for diagnostics; no values are exposed."""
+        names: list[str] = []
+        for key in self._bindings:
+            if isinstance(key, str):
+                names.append(key)
+            else:
+                module = getattr(key, "__module__", "")
+                qualname = getattr(key, "__qualname__", key)
+                names.append(f"{module}.{qualname}")
+        return tuple(sorted(names))
+
+    def override(self, abstract: Abstract, value: T) -> None:
+        """Temporarily replace one binding with an instance."""
+        self._ensure_open()
+        key = _normalize_abstract(abstract)
+        previous = self._bindings.get(key)
+        self._overrides.append((key, previous))
+        self.instance(key, value)
+
+    def restore_override(self) -> None:
+        """Restore the most recent :meth:`override`."""
+        if not self._overrides:
+            return
+        key, previous = self._overrides.pop()
+        if previous is None:
+            self._bindings.pop(key, None)
+        else:
+            self._bindings[key] = previous
+
+    def clear_overrides(self) -> None:
+        """Restore every active override."""
+        while self._overrides:
+            self.restore_override()
+
+    @contextmanager
+    def override_context(self, abstract: Abstract, value: T) -> Iterator[Container]:
+        """Context manager for a temporary dependency override."""
+        self.override(abstract, value)
+        try:
+            yield self
+        finally:
+            self.restore_override()
 
     # ------------------------------------------------------------------
     # Resolution

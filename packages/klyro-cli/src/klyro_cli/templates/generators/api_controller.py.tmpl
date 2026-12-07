@@ -1,0 +1,15 @@
+from __future__ import annotations
+
+from klyro import Controller, JSONResponse, Request
+
+
+class __CLASS_NAME__(Controller):
+    """API controller scaffold. Add validation, authorization, and resources."""
+
+    async def index(self, request: Request) -> JSONResponse:
+        """Return a collection."""
+        return self.json({"data": []})
+
+    async def show(self, request: Request, id: int) -> JSONResponse:
+        """Return one item."""
+        return self.json({"data": {"id": id}})

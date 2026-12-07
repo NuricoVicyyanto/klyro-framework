@@ -178,9 +178,19 @@ def test_generated_project_structure(generated_project: Path) -> None:
         "config/queue.py",
         "config/scheduler.py",
         "config/storage.py",
+        "config/view.py",
+        "config/assets.py",
+        "config/vite.py",
         "app/schedules.py",
         "database/seeders/__init__.py",
-        "resources/views/welcome.html",
+        "resources/views/layouts/app.html",
+        "resources/views/pages/home.html",
+        "resources/views/components/badge.html",
+        "resources/views/errors/404.html",
+        "resources/views/errors/500.html",
+        "resources/assets/css/app.css",
+        "resources/assets/js/app.js",
+        "public/.gitkeep",
     ):
         assert (generated_project / relative).is_file(), relative
 
@@ -198,4 +208,14 @@ def test_generated_configuration_environment_and_providers(application: Applicat
         "AppServiceProvider",
         "DatabaseServiceProvider",
         "InfrastructureServiceProvider",
+        "ViewServiceProvider",
     }
+
+
+async def test_generated_static_asset_is_served(application: Application) -> None:
+    response = await call(application, "GET", "/static/css/app.css")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/css")
+    assert response.headers["cache-control"].startswith("public, max-age=")
+    assert "--accent" in response.text

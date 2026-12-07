@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{ status }} · {{ title }}</title>
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body>
+  <main class="error-page">
+    <div class="eyebrow">{{ status }}</div>
+    <h1>{{ title }}</h1>
+    <p>We could not find the page you requested.</p>
+    <a class="button" href="/">Back to home</a>
+    {% if request_id %}<footer><span>Request {{ request_id }}</span></footer>{% endif %}
+  </main>
+</body>
+</html>
