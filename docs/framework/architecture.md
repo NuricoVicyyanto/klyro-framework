@@ -1,4 +1,4 @@
-# Klyro Architecture — v0.8.0
+# Klyro Architecture — v0.9.0
 
 ## 1. Goals
 
@@ -6,8 +6,14 @@ Klyro is an independent, modular, enterprise-oriented Python web framework with 
 convention-driven developer experience. It is built on ASGI and mature Python
 infrastructure rather than reimplementing low-level technology.
 
-Version 0.8.0 builds on the v0.7.0 full-stack architecture with:
+Version 0.9.0 builds on the v0.8.0 full-stack architecture with:
 
+- indexed static-route matching with registration-order compatibility;
+- bounded request bodies, timeouts, and optional in-process concurrency limits;
+- queue worker concurrency, idempotency keys, and exponential backoff with jitter;
+- cache failover to an explicit fallback store;
+- strict production configuration diagnostics and health/readiness/liveness routes;
+- reproducible component benchmarks with machine-readable baselines;
 - async cache stores with TTL, namespaces, and atomic increments;
 - background jobs, workers, retries, delays, timeouts, and failed-job tooling;
 - async event listeners, subscribers, discovery, and queued listeners;
@@ -624,12 +630,19 @@ No Docker is required. See
 - [API resources, pagination, OpenAPI](../api/index.md)
 - [React and Vue integration](../frontend/spa.md)
 - [CLI reference](cli.md)
-- [Deployment](../operations/deployment.md)
+- [Deployment](../deployment/index.md)
 - [Testing](../testing/index.md)
 - [Debugging](../testing/debugging.md)
 - [Profiling](../testing/profiling.md)
 - [Quality and CI](../testing/quality.md)
-- [Publishing to PyPI](../operations/releasing.md)
+- [Performance](../performance/index.md)
+- [Scalability](../scalability/index.md)
+- [Production configuration](../production/index.md)
+- [Observability](../observability/index.md)
+- [Compatibility](../compatibility/index.md)
+- [Publishing to PyPI](../release/publishing.md)
+- [Upgrade guide](../release/upgrade.md)
+- [v0.9.0 performance/production plan](../releases/v0.9.0.md)
 - [v0.8.0 testing/tooling plan](../releases/v0.8.0.md)
 - [v0.7.0 API/frontend plan](../releases/v0.7.0.md)
 - [v0.6.0 view plan](../releases/v0.6.0.md)

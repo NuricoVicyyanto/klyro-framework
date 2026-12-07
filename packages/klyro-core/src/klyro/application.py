@@ -40,6 +40,24 @@ LifecycleHook: TypeAlias = Callable[[], Any]
 RouteDecorator: TypeAlias = Callable[[Handler], Handler]
 
 
+def _optional_int(value: Any) -> int | None:
+    if value is None or value == "":
+        return None
+    parsed = int(value)
+    if parsed < 1:
+        raise ValueError("Request limits must be positive")
+    return parsed
+
+
+def _optional_float(value: Any) -> float | None:
+    if value is None or value == "":
+        return None
+    parsed = float(value)
+    if parsed <= 0:
+        raise ValueError("Request limits must be positive")
+    return parsed
+
+
 def _is_request_type(annotation: Any) -> bool:
     return inspect.isclass(annotation) and issubclass(annotation, Request)
 
@@ -65,14 +83,19 @@ class Application:
     """
 
     __slots__ = (
+        "_active_requests",
         "_config",
         "_container",
         "_debug",
         "_environment",
         "_exception_handlers",
+        "_max_body_size",
+        "_max_concurrent_requests",
         "_middleware",
         "_providers",
         "_providers_booted",
+        "_request_semaphore",
+        "_request_timeout",
         "_router",
         "_shutdown_hooks",
         "_started",
@@ -110,6 +133,14 @@ class Application:
             False if environment is not None and environment.is_production else requested_debug
         )
         self._router = Router()
+        self._max_body_size = _optional_int(resolved_config.get("server.max_body_size", None))
+        self._request_timeout = _optional_float(resolved_config.get("server.request_timeout", None))
+        max_requests = _optional_int(resolved_config.get("server.max_concurrent_requests", None))
+        self._max_concurrent_requests = max_requests
+        self._request_semaphore = (
+            asyncio.Semaphore(max_requests) if max_requests is not None else None
+        )
+        self._active_requests = 0
         self._middleware: list[MiddlewareLike] = []
         self._exception_handlers: dict[type[Exception], ExceptionHandler] = {}
         self._startup_hooks: list[LifecycleHook] = []
@@ -174,6 +205,21 @@ class Application:
     def is_stopped(self) -> bool:
         """Whether the application has been shut down."""
         return self._stopped
+
+    @property
+    def active_requests(self) -> int:
+        """Number of requests currently inside the application pipeline."""
+        return self._active_requests
+
+    @property
+    def max_body_size(self) -> int | None:
+        """Configured request body limit in bytes, or ``None`` for unlimited."""
+        return self._max_body_size
+
+    @property
+    def request_timeout(self) -> float | None:
+        """Configured request timeout in seconds, or ``None`` for unlimited."""
+        return self._request_timeout
 
     def url_for(self, route_name: str, **params: str | int) -> str:
         """Build a URL for a named route."""
@@ -709,7 +755,16 @@ class Application:
             raise RuntimeError(f"Unsupported ASGI scope type: {scope_type!r}")
 
     async def _handle_http(self, scope: Scope, receive: Receive, send: Send) -> None:
-        request = await Request.from_scope(scope, receive)
+        try:
+            request = await Request.from_scope(
+                scope,
+                receive,
+                max_body_size=self._max_body_size,
+            )
+        except HTTPException as exc:
+            response = await self._handle_exception(Request(), exc)
+            await self._send_response(scope, response, send)
+            return
         response = await self.handle_request(request)
         await self._send_response(scope, response, send)
 
@@ -791,11 +846,34 @@ class Application:
         embedding and deterministic tests.
         """
         request.state["app"] = self
+        if self._max_body_size is not None and len(request.body) > self._max_body_size:
+            return await self._handle_exception(
+                request,
+                HTTPException(413, "Request body is too large"),
+            )
+        self._active_requests += 1
         try:
-            value = await self._run_pipeline(request)
+            value = await self._run_with_limits(request)
             return self._to_response(value)
         except Exception as exc:
             return await self._handle_exception(request, exc)
+        finally:
+            self._active_requests -= 1
+
+    async def _run_with_limits(self, request: Request) -> Any:
+        async def invoke() -> Any:
+            if self._request_semaphore is None:
+                return await self._run_pipeline(request)
+            async with self._request_semaphore:
+                return await self._run_pipeline(request)
+
+        if self._request_timeout is None:
+            return await invoke()
+        try:
+            async with asyncio.timeout(self._request_timeout):
+                return await invoke()
+        except TimeoutError as exc:
+            raise HTTPException(504, "Request timed out") from exc
 
     async def _run_pipeline(self, request: Request) -> Response:
         async def endpoint(req: Request) -> Response:

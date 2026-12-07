@@ -30,7 +30,7 @@ project:
 klyro test --coverage --cov-fail-under 80
 ```
 
-Coverage percentages must come from an actual report. The current v0.8.0
+Coverage percentages must come from an actual report. The current v0.9.0
 measured coverage is **84%** across package source trees; it is not a guarantee
 for future changes.
 

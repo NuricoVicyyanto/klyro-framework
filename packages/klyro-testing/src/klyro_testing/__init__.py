@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 from klyro_testing._version import __version__ as __version__
+from klyro_testing.benchmark import BenchmarkResult as BenchmarkResult
+from klyro_testing.benchmark import benchmark_environment as benchmark_environment
+from klyro_testing.benchmark import compare_results as compare_results
+from klyro_testing.benchmark import run_benchmarks as run_benchmarks
 from klyro_testing.case import ApplicationTestCase as ApplicationTestCase
 from klyro_testing.case import KlyroTestCase as KlyroTestCase
 from klyro_testing.case import override_dependency as override_dependency
@@ -40,6 +44,7 @@ from klyro_testing.profiling import profile_job as profile_job
 __all__ = [
     "TEST_DATABASE_URL",
     "ApplicationTestCase",
+    "BenchmarkResult",
     "CheckResult",
     "DatabaseSafetyError",
     "DatabaseTestHarness",
@@ -62,6 +67,8 @@ __all__ = [
     "__version__",
     "assert_destructive_database",
     "assert_safe_database_url",
+    "benchmark_environment",
+    "compare_results",
     "create_test_database",
     "format_exception",
     "inspect_container",
@@ -71,6 +78,7 @@ __all__ = [
     "profile_job",
     "redact_headers",
     "redact_mapping",
+    "run_benchmarks",
     "safe_config",
     "snapshot_request",
     "test_config",

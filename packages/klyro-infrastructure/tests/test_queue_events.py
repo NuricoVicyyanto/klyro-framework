@@ -293,3 +293,94 @@ async def test_event_and_subscriber_discovery(
         for name in list(sys.modules):
             if name == "discoverable_events" or name.startswith("discoverable_events."):
                 del sys.modules[name]
+
+
+class ConcurrencyState:
+    def __init__(self) -> None:
+        self.active = 0
+        self.maximum = 0
+        self.completed = 0
+
+
+@dataclass(slots=True)
+class ConcurrentJob(Job):
+    async def handle(self, context: object) -> None:
+        from klyro_infrastructure import JobContext
+
+        assert isinstance(context, JobContext)
+        state = context.container.resolve(ConcurrencyState)
+        state.active += 1
+        state.maximum = max(state.maximum, state.active)
+        await asyncio.sleep(0.02)
+        state.active -= 1
+        state.completed += 1
+
+
+async def test_idempotency_deduplicates_enqueue() -> None:
+    manager, _, state = _queue()
+    first = await manager.dispatch(RecordJob(1), idempotency_key="same-key")
+    second = await manager.dispatch(RecordJob(2), idempotency_key="same-key")
+
+    assert first == second
+    assert await manager.size() == 1
+    await manager.work(once=True)
+    assert state.results == [1]
+    await manager.close()
+
+
+async def test_bounded_worker_concurrency_and_graceful_stop() -> None:
+    state = ConcurrencyState()
+    container = Container()
+    container.instance(ConcurrencyState, state)
+    registry = JobRegistry()
+    registry.register(ConcurrentJob)
+    config = QueueConfig(
+        driver="memory",
+        worker_concurrency=3,
+        poll_interval=0.001,
+    )
+    manager = QueueManager(
+        config,
+        InMemoryQueue(config),
+        registry=registry,
+        container=container,
+    )
+    for _ in range(6):
+        await manager.dispatch(ConcurrentJob())
+    stop = asyncio.Event()
+    worker = asyncio.create_task(manager.work(stop_event=stop))
+    for _ in range(200):
+        if state.completed == 6:
+            break
+        await asyncio.sleep(0.005)
+    stop.set()
+    await asyncio.wait_for(worker, timeout=2)
+    assert state.completed == 6
+    assert state.maximum <= 3
+    assert state.maximum >= 2
+    await manager.close()
+
+
+async def test_queue_backpressure_rejects_new_work_when_full() -> None:
+    container = Container()
+    container.instance(ConcurrencyState, ConcurrencyState())
+    registry = JobRegistry()
+    registry.register(ConcurrentJob)
+    config = QueueConfig(driver="memory", max_queue_size=1, poll_interval=0.001)
+    manager = QueueManager(
+        config,
+        InMemoryQueue(config),
+        registry=registry,
+        container=container,
+    )
+    try:
+        first = await manager.dispatch(ConcurrentJob(), idempotency_key="dedupe-under-pressure")
+        with pytest.raises(QueueError, match="is full"):
+            await manager.dispatch(ConcurrentJob())
+        duplicate = await manager.dispatch(ConcurrentJob(), idempotency_key="dedupe-under-pressure")
+        with pytest.raises(QueueError, match="is full"):
+            await manager.dispatch(ConcurrentJob(), idempotency_key="new-key-under-pressure")
+        assert duplicate == first
+        assert await manager.size() == 1
+    finally:
+        await manager.close()

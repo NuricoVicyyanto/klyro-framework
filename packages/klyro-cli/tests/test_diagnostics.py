@@ -53,3 +53,23 @@ def test_doctor_and_test_commands(project: Path) -> None:
     assert "[OK] Klyro" in doctor.output
     assert tested.exit_code == 0, tested.output
     assert "passed" in tested.output
+
+
+def test_benchmark_command_outputs_machine_readable_report(project: Path) -> None:
+    result = invoke_cli(["benchmark", "--iterations", "3", "--json"], cwd=project)
+
+    assert result.exit_code == 0, result.output
+    assert '"results"' in result.output
+    assert '"router.static"' in result.output
+    assert '"http.static"' in result.output
+
+
+def test_strict_config_and_production_doctor_fail_safely(project: Path) -> None:
+    strict = invoke_cli(["config:check", "--strict"], cwd=project)
+    production = invoke_cli(["doctor", "--production"], cwd=project)
+
+    assert strict.exit_code == 1
+    assert "Production environment" in strict.output
+    assert "Application key" in strict.output
+    assert production.exit_code == 1
+    assert "[FAIL] Production environment" in production.output

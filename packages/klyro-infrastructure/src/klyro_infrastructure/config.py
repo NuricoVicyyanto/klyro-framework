@@ -58,6 +58,7 @@ class CacheConfig(BaseModel):
 
     default: str = "default"
     prefix: str = "klyro"
+    fallback: str | None = None
     stores: dict[str, CacheStoreConfig]
 
     @classmethod
@@ -76,6 +77,7 @@ class CacheConfig(BaseModel):
                 }
                 default = str(raw.get("default") or "default")
                 prefix = str(raw.get("prefix", "klyro"))
+                fallback = str(raw["fallback"]) if raw.get("fallback") else None
             else:
                 driver = str(raw.get("driver", "memory")).lower()
                 store = {
@@ -87,9 +89,15 @@ class CacheConfig(BaseModel):
                 stores = {"default": CacheStoreConfig.model_validate(store)}
                 default = "default"
                 prefix = str(raw.get("prefix", "klyro"))
+                fallback = str(raw["fallback"]) if raw.get("fallback") else None
             if not stores:
                 raise ValueError("at least one cache store is required")
-            return cls(default=default, prefix=prefix, stores=stores)
+            return cls(
+                default=default,
+                prefix=prefix,
+                fallback=fallback,
+                stores=stores,
+            )
         except ValidationError as exc:
             raise _validation_error("cache", exc) from exc
         except (TypeError, ValueError) as exc:
@@ -106,6 +114,23 @@ class QueueConfig(BaseModel):
     retry_delay: float = Field(default=5, ge=0)
     job_timeout: float = Field(default=300, gt=0)
     poll_interval: float = Field(default=0.1, gt=0)
+    worker_concurrency: int = Field(default=1, ge=1, le=256)
+    max_queue_size: int | None = Field(default=None, ge=1)
+    retry_backoff: bool = True
+    retry_max_delay: float = Field(default=300, ge=0)
+    retry_jitter: float = Field(default=0.1, ge=0, le=1)
+    idempotency_ttl: float = Field(default=86400, gt=0)
+
+    @field_validator("retry_backoff", mode="before")
+    @classmethod
+    def coerce_bool(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            lowered = value.strip().lower()
+            if lowered in {"1", "true", "yes", "on"}:
+                return True
+            if lowered in {"0", "false", "no", "off", ""}:
+                return False
+        return value
 
     @field_validator("driver")
     @classmethod

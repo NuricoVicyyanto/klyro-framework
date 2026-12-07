@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "environment": {
+    "timestamp": "2026-12-07T02:57:06.280885+00:00",
+    "python": "3.12.10",
+    "implementation": "CPython",
+    "platform": "Windows-11-10.0.28000-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+    "cpu_count": 8,
+    "packages": {
+      "klyro-core": "0.8.0",
+      "klyro-database": "0.8.0",
+      "klyro-infrastructure": "0.8.0",
+      "klyro-security": "0.8.0",
+      "klyro-view": "0.8.0",
+      "klyro-api": "0.8.0",
+      "klyro-vite": "0.8.0",
+      "klyro-testing": "0.8.0"
+    }
+  },
+  "iterations": 2000,
+  "duration_seconds": 1.6818752000008317,
+  "results": [
+    {
+      "name": "router.static",
+      "iterations": 2000,
+      "total_seconds": 0.04238950000035402,
+      "operations_per_second": 47181.495417103215,
+      "mean_ms": 0.02096610001035515,
+      "p50_ms": 0.019600000086938962,
+      "p95_ms": 0.03370000013092067,
+      "p99_ms": 0.042300000131945126,
+      "peak_memory_kb": null
+    },
+    {
+      "name": "router.dynamic",
+      "iterations": 2000,
+      "total_seconds": 0.07671120000031806,
+      "operations_per_second": 26071.812199414268,
+      "mean_ms": 0.03810800000792369,
+      "p50_ms": 0.03709999964485178,
+      "p95_ms": 0.05760000021837186,
+      "p99_ms": 0.06789999952161452,
+      "peak_memory_kb": null
+    },
+    {
+      "name": "di.instance",
+      "iterations": 2000,
+      "total_seconds": 0.0015838999997868086,
+      "operations_per_second": 1262705.9790827692,
+      "mean_ms": 0.0006012499993630627,
+      "p50_ms": 0.0006000000212225132,
+      "p95_ms": 0.0006000000212225132,
+      "p99_ms": 0.0006999998731771484,
+      "peak_memory_kb": null
+    },
+    {
+      "name": "http.static",
+      "iterations": 2000,
+      "total_seconds": 0.09669659999963187,
+      "operations_per_second": 20683.250496993835,
+      "mean_ms": 0.04800620000514755,
+      "p50_ms": 0.043000000005122274,
+      "p95_ms": 0.07030000051599927,
+      "p99_ms": 0.08799999977782136,
+      "peak_memory_kb": null
+    },
+    {
+      "name": "http.dynamic",
+      "iterations": 2000,
+      "total_seconds": 0.13387860000057117,
+      "operations_per_second": 14938.907338375719,
+      "mean_ms": 0.06657970001242575,
+      "p50_ms": 0.062400000388151966,
+      "p95_ms": 0.1021999996737577,
+      "p99_ms": 0.12309999965509633,
+      "peak_memory_kb": null
+    },
+    {
+      "name": "cache.memory",
+      "iterations": 2000,
+      "total_seconds": 0.02093109999987064,
+      "operations_per_second": 95551.59547335595,
+      "mean_ms": 0.010262399999646732,
+      "p50_ms": 0.010099999599333387,
+      "p95_ms": 0.0106999996205559,
+      "p99_ms": 0.01869999960035784,
+      "peak_memory_kb": null
+    },
+    {
+      "name": "queue.memory",
+      "iterations": 2000,
+      "total_seconds": 0.05514830000083748,
+      "operations_per_second": 36265.85044270862,
+      "mean_ms": 0.027306150003369112,
+      "p50_ms": 0.025899999855028,
+      "p95_ms": 0.03990000004705507,
+      "p99_ms": 0.05380000038712751,
+      "peak_memory_kb": null
+    },
+    {
+      "name": "database.sqlite",
+      "iterations": 500,
+      "total_seconds": 0.8811254000002009,
+      "operations_per_second": 567.4561191856301,
+      "mean_ms": 1.7614976000331808,
+      "p50_ms": 1.6924999999901047,
+      "p95_ms": 2.308400000401889,
+      "p99_ms": 2.631700000165438,
+      "peak_memory_kb": null
+    }
+  ]
+}

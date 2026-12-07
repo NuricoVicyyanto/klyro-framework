@@ -65,6 +65,25 @@ location /static/ {
 }
 ```
 
+## Request limits
+
+Set explicit limits in the application's server configuration:
+
+```python
+# config/server.py
+CONFIG = {
+    "host": os.getenv("APP_HOST", "127.0.0.1"),
+    "port": os.getenv("APP_PORT", "8000"),
+    "max_body_size": os.getenv("MAX_BODY_SIZE", str(16 * 1024 * 1024)),
+    "request_timeout": os.getenv("REQUEST_TIMEOUT", "30"),
+    "max_concurrent_requests": os.getenv("MAX_CONCURRENT_REQUESTS", ""),
+}
+```
+
+Oversized bodies return `413`; timed-out requests return `504`. Leave
+`max_concurrent_requests` empty when the reverse proxy already bounds
+concurrency. Configure matching body and timeout limits at the proxy as well.
+
 ## Worker process
 
 ```bash
@@ -74,6 +93,11 @@ uv run klyro queue:work
 `queue:work` runs in the foreground and stops gracefully on `SIGINT`/`SIGTERM`.
 Use a process supervisor. In-memory queues are process-local; use the Redis queue
 driver when web and worker processes must share jobs.
+
+Bound worker concurrency with `queue.worker_concurrency` (default `1`). Retries
+use exponential backoff with jitter by default; use idempotency keys when
+duplicate dispatch is possible. Size `TimeoutStopSec` longer than the configured
+job timeout so the worker can finish or record its current job.
 
 ## Scheduler process
 
@@ -148,9 +172,15 @@ Adjust paths, users, and timeouts to the deployment.
 
 ## Health and readiness
 
-The generated `/health` route checks the default database connection. Applications
-can add a readiness endpoint backed by `HealthRegistry` for cache, storage, queue,
-and other dependencies.
+Generated projects expose three registered routes:
+
+- `GET /health` — default database connection check
+- `GET /health/ready` — `HealthRegistry` readiness across critical dependencies
+- `GET /health/live` — process liveness
+
+Use readiness for load-balancer routing and liveness for process supervision.
+Existing applications can add equivalent routes backed by `HealthRegistry`.
+Health responses must not expose secrets or stack traces.
 
 Do not expose detailed error pages in production. Klyro error pages suppress
 internal details; reverse proxies should do the same.

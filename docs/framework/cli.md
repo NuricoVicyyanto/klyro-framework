@@ -25,8 +25,9 @@ klyro assets:dev
 klyro assets:manifest
 klyro api:docs [--title TITLE] [--version VERSION] [--output PATH]
 klyro test [--coverage] [--cov-fail-under N] [-- PYTEST_ARGS...]
-klyro doctor
-klyro config:check
+klyro doctor [--production]
+klyro config:check [--strict]
+klyro benchmark [--iterations N] [--output PATH] [--json] [--compare PATH]
 klyro db:check
 klyro debug:routes
 klyro debug:config
@@ -158,15 +159,22 @@ See [api.md](../api/index.md).
   enables application coverage; `--cov-fail-under` sets a threshold.
 - `doctor` checks Python, Klyro/dependencies, environment, configuration, database,
   cache, queue, storage health/permissions, and common production warnings.
+  `--production` adds strict production checks and exits non-zero on critical
+  errors.
 - `config:check` validates required configuration keys without printing values.
+  `--strict` applies production hardening rules and exits non-zero on critical
+  errors.
+- `benchmark` runs local component benchmarks. `--json` emits the full report;
+  `--output` writes it; `--compare` checks against a stored baseline and exits
+  non-zero on regressions beyond the threshold.
 - `db:check` checks every configured database connection and exits non-zero on
   failure.
 - `debug:routes` prints method, path, name, and handler module.
 - `debug:config` prints redacted configuration; secrets and URL passwords are
   masked.
 
-See [testing.md](../testing/index.md), [debugging.md](../testing/debugging.md), and
-[quality.md](../testing/quality.md).
+See [testing.md](../testing/index.md), [debugging.md](../testing/debugging.md),
+[quality.md](../testing/quality.md), and [performance](../performance/index.md).
 
 ## Infrastructure
 

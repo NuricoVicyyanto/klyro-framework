@@ -60,10 +60,12 @@ class Router:
     the permitted methods.
     """
 
-    __slots__ = ("_routes",)
+    __slots__ = ("_routes", "_static", "_static_shortcuts")
 
     def __init__(self) -> None:
         self._routes: list[Route] = []
+        self._static: dict[tuple[str, str], Route] = {}
+        self._static_shortcuts: set[str] = set()
 
     @property
     def routes(self) -> tuple[Route, ...]:
@@ -97,6 +99,14 @@ class Router:
                 raise RouteConflictError(
                     f"Duplicate route registration: {route.method} {route.path}"
                 )
+        if "{" not in route.path:
+            safe_shortcut = not any(
+                "{" in existing.path and existing.match_path(route.path) is not None
+                for existing in self._routes
+            )
+            self._static[(route.method, route.path)] = route
+            if safe_shortcut:
+                self._static_shortcuts.add(route.path)
         self._routes.append(route)
         return route
 
@@ -138,6 +148,10 @@ class Router:
         """
         normalized_method = method.upper()
         normalized_path = _normalize_request_path(path)
+        if normalized_path in self._static_shortcuts:
+            static_route = self._static.get((normalized_method, normalized_path))
+            if static_route is not None:
+                return RouteMatch(route=static_route, path_params={})
         allowed: list[str] = []
 
         for route in self._routes:

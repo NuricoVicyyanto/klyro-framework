@@ -18,8 +18,9 @@ __all__ = ["Request"]
 _ModelT = TypeVar("_ModelT", bound=BaseModel)
 
 
-async def _read_body(receive: Receive) -> bytes:
+async def _read_body(receive: Receive, max_body_size: int | None = None) -> bytes:
     chunks: list[bytes] = []
+    total = 0
     while True:
         message = await receive()
         message_type = message.get("type")
@@ -27,6 +28,9 @@ async def _read_body(receive: Receive) -> bytes:
             chunk = message.get("body", b"")
             if not isinstance(chunk, bytes):
                 raise TypeError("ASGI http.request body must be bytes")
+            total += len(chunk)
+            if max_body_size is not None and total > max_body_size:
+                raise HTTPException(413, "Request body is too large")
             chunks.append(chunk)
             if not message.get("more_body", False):
                 break
@@ -92,6 +96,7 @@ class Request:
         receive: Receive,
         *,
         path_params: Mapping[str, str | int] | None = None,
+        max_body_size: int | None = None,
     ) -> Request:
         """Build a request from an ASGI HTTP scope and consume its body."""
         raw_headers = scope.get("headers", [])
@@ -121,7 +126,7 @@ class Request:
             path=path if isinstance(path, str) else "/",
             query_string=query_string,
             headers=headers,
-            body=await _read_body(receive),
+            body=await _read_body(receive, max_body_size),
             path_params=path_params,
             client=resolved_client,
             scheme=scheme if isinstance(scheme, str) else "http",

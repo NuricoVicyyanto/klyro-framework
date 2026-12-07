@@ -1,6 +1,6 @@
 [project]
 name = "klyro-vite"
-version = "0.8.0"
+version = "0.9.0"
 description = "Optional Vite manifest, development server, HMR, and asset helpers for Klyro"
 readme = "README.md"
 requires-python = ">=3.11"

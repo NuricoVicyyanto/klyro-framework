@@ -1537,7 +1537,7 @@ wheels = [
 
 [[package]]
 name = "klyro-api"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-api" }
 dependencies = [
     { name = "klyro-core" },
@@ -1554,7 +1554,7 @@ requires-dist = [
 
 [[package]]
 name = "klyro-cli"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-cli" }
 dependencies = [
     { name = "click" },
@@ -1583,7 +1583,7 @@ requires-dist = [
 
 [[package]]
 name = "klyro-core"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-core" }
 dependencies = [
     { name = "pydantic" },
@@ -1598,7 +1598,7 @@ requires-dist = [
 
 [[package]]
 name = "klyro-database"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-database" }
 dependencies = [
     { name = "aiosqlite" },
@@ -1636,7 +1636,7 @@ provides-extras = ["postgres", "mysql", "all"]
 
 [[package]]
 name = "klyro-infrastructure"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-infrastructure" }
 dependencies = [
     { name = "aiofiles" },
@@ -1690,7 +1690,7 @@ provides-extras = ["redis", "queue", "s3", "otel", "all"]
 
 [[package]]
 name = "klyro-security"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-security" }
 dependencies = [
     { name = "argon2-cffi" },
@@ -1720,7 +1720,7 @@ provides-extras = ["redis"]
 
 [[package]]
 name = "klyro-testing"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-testing" }
 dependencies = [
     { name = "faker" },
@@ -1745,7 +1745,7 @@ requires-dist = [
 
 [[package]]
 name = "klyro-view"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-view" }
 dependencies = [
     { name = "aiofiles" },
@@ -1766,7 +1766,7 @@ requires-dist = [
 
 [[package]]
 name = "klyro-vite"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/klyro-vite" }
 dependencies = [
     { name = "markupsafe" },
@@ -1781,7 +1781,7 @@ requires-dist = [
 
 [[package]]
 name = "klyro-workspace"
-version = "0.8.0"
+version = "0.9.0"
 source = { virtual = "." }
 dependencies = [
     { name = "klyro-api" },

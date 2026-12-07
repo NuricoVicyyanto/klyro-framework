@@ -4,16 +4,17 @@ import asyncio
 import importlib.metadata
 import os
 import sys
-from collections.abc import AsyncIterator, Iterable
+from collections.abc import AsyncIterator, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from klyro import Application, __version__
-from klyro_database import DatabaseManager
-from klyro_infrastructure import CacheManager, QueueManager, StorageManager
+from klyro_database import DatabaseConfig, DatabaseManager
+from klyro_infrastructure import CacheManager, QueueManager, StorageConfig, StorageManager
+from klyro_security.config import SecurityConfig
 
-__all__ = ["CheckResult", "Doctor", "DoctorReport"]
+__all__ = ["CheckResult", "Doctor", "DoctorReport", "validate_production_config"]
 
 Status = Literal["ok", "warning", "error"]
 _DISTRIBUTIONS = (
@@ -62,10 +63,15 @@ class Doctor:
     """Actionable environment, dependency, and service diagnostics."""
 
     def __init__(
-        self, app: Application | None = None, *, project_root: str | Path | None = None
+        self,
+        app: Application | None = None,
+        *,
+        project_root: str | Path | None = None,
+        production: bool = False,
     ) -> None:
         self.app = app
         self.project_root = Path.cwd() if project_root is None else Path(project_root)
+        self.production = production
 
     async def run(self) -> DoctorReport:
         checks: list[CheckResult] = [self._python(), self._version()]
@@ -76,6 +82,8 @@ class Doctor:
             async for check in self._services():
                 checks.append(check)
         checks.append(self._project())
+        if self.production and self.app is not None:
+            checks.extend(validate_production_config(self.app))
         return DoctorReport(tuple(checks))
 
     def _python(self) -> CheckResult:
@@ -240,3 +248,235 @@ def _expand_path(value: str) -> Path:
 
 def _is_writable(path: Path) -> bool:
     return path.is_dir() and os.access(path, os.W_OK)
+
+
+def validate_production_config(app: Application) -> tuple[CheckResult, ...]:
+    """Validate production-critical settings without exposing secret values."""
+    checks: list[CheckResult] = []
+    environment = app.environment
+    profile = "unknown" if environment is None else environment.profile.value
+    checks.append(
+        CheckResult(
+            "Production environment",
+            "ok" if profile == "production" else "error",
+            profile,
+            None if profile == "production" else "set APP_ENV=production",
+        )
+    )
+    checks.append(
+        CheckResult(
+            "Production debug",
+            "ok" if not app.debug else "error",
+            "disabled" if not app.debug else "enabled",
+            None if not app.debug else "set APP_DEBUG=false",
+        )
+    )
+    key = app.config.get("app.key", None)
+    weak_keys = {None, "", "change-me", "changeme", "secret", "development"}
+    checks.append(
+        CheckResult(
+            "Application key",
+            "ok" if key not in weak_keys else "error",
+            "configured" if key not in weak_keys else "missing or weak",
+            None if key not in weak_keys else "set a strong APP_KEY from a secret manager",
+        )
+    )
+    try:
+        security = SecurityConfig.from_config(app.config)
+    except Exception:
+        checks.append(
+            CheckResult(
+                "Security configuration",
+                "error",
+                "invalid",
+                "fix the security configuration namespace",
+            )
+        )
+        return tuple(checks)
+    checks.append(
+        CheckResult(
+            "CSRF",
+            "ok" if security.csrf.enabled else "error",
+            "enabled" if security.csrf.enabled else "disabled",
+            None if security.csrf.enabled else "enable security.csrf",
+        )
+    )
+    checks.append(
+        CheckResult(
+            "Rate limiting",
+            "ok" if security.rate_limit.enabled else "error",
+            "enabled" if security.rate_limit.enabled else "disabled",
+            None if security.rate_limit.enabled else "enable security.rate_limit",
+        )
+    )
+    checks.append(
+        CheckResult(
+            "Trusted hosts",
+            "ok" if security.trusted_hosts else "error",
+            f"{len(security.trusted_hosts)} configured" if security.trusted_hosts else "missing",
+            None if security.trusted_hosts else "configure explicit trusted_hosts",
+        )
+    )
+    if security.cors.allow_credentials and "*" in security.cors.allowed_origins:
+        checks.append(
+            CheckResult(
+                "CORS",
+                "error",
+                "wildcard origin with credentials",
+                "use explicit origins with credentials",
+            )
+        )
+    else:
+        checks.append(CheckResult("CORS", "ok", "credential policy valid"))
+    checks.append(
+        CheckResult(
+            "Session cookie",
+            "ok" if security.session.cookie_secure else "error",
+            "Secure" if security.session.cookie_secure else "Secure flag disabled",
+            None if security.session.cookie_secure else "enable security.session.cookie_secure",
+        )
+    )
+    checks.append(
+        CheckResult(
+            "Session HttpOnly",
+            "ok" if security.session.cookie_httponly else "error",
+            "HttpOnly" if security.session.cookie_httponly else "HttpOnly disabled",
+            None if security.session.cookie_httponly else "enable security.session.cookie_httponly",
+        )
+    )
+    if security.session.driver == "memory":
+        checks.append(
+            CheckResult(
+                "Shared sessions",
+                "warning",
+                "memory sessions are process-local",
+                "use security.session.driver=redis for multiple processes",
+            )
+        )
+    else:
+        checks.append(CheckResult("Shared sessions", "ok", security.session.driver))
+    if security.rate_limit.driver == "memory":
+        checks.append(
+            CheckResult(
+                "Shared rate limits",
+                "warning",
+                "memory rate limits are process-local",
+                "use security.rate_limit.driver=redis for multiple processes",
+            )
+        )
+    else:
+        checks.append(CheckResult("Shared rate limits", "ok", security.rate_limit.driver))
+
+    try:
+        database = DatabaseConfig.from_config(app.config)
+    except Exception:
+        checks.append(
+            CheckResult(
+                "Database connection",
+                "error",
+                "missing or invalid",
+                "configure a valid database connections mapping",
+            )
+        )
+    else:
+        connection = database.default_connection
+        if connection.driver.value == "sqlite" and profile == "production":
+            checks.append(
+                CheckResult(
+                    "Database connection",
+                    "warning",
+                    f"{database.default}: SQLite",
+                    "use PostgreSQL/MySQL for multi-process production deployments",
+                )
+            )
+        else:
+            checks.append(
+                CheckResult(
+                    "Database connection",
+                    "ok",
+                    f"{database.default}: {connection.driver.value}",
+                )
+            )
+
+    storage_values = app.config.get("storage", None)
+    if not isinstance(storage_values, Mapping) or not storage_values:
+        checks.append(
+            CheckResult(
+                "Storage",
+                "warning",
+                "not configured",
+                "configure a storage disk if the application accepts uploads",
+            )
+        )
+    else:
+        try:
+            storage = StorageConfig.from_mapping(storage_values)
+        except Exception:
+            checks.append(
+                CheckResult(
+                    "Storage",
+                    "error",
+                    "invalid configuration",
+                    "fix the storage namespace or remove it",
+                )
+            )
+        else:
+            if storage.default not in storage.disks:
+                checks.append(
+                    CheckResult(
+                        "Storage",
+                        "error",
+                        f"default disk {storage.default!r} is not defined",
+                        "set storage.default to a configured disk",
+                    )
+                )
+            else:
+                checks.append(
+                    CheckResult(
+                        "Storage",
+                        "ok",
+                        f"default disk {storage.default}",
+                    )
+                )
+
+    observability = app.config.get("observability", None)
+    if not isinstance(observability, Mapping) or not observability:
+        checks.append(
+            CheckResult(
+                "Observability",
+                "warning",
+                "not configured",
+                "configure JSON logging and request middleware for production",
+            )
+        )
+    else:
+        json_logging = _config_bool(observability.get("json_logging", False))
+        request_middleware = _config_bool(observability.get("request_middleware", False))
+        if not json_logging:
+            checks.append(
+                CheckResult(
+                    "Observability logging",
+                    "warning",
+                    "JSON logging disabled",
+                    "enable observability.json_logging for structured logs",
+                )
+            )
+        else:
+            checks.append(CheckResult("Observability logging", "ok", "JSON"))
+        checks.append(
+            CheckResult(
+                "Observability middleware",
+                "ok" if request_middleware else "warning",
+                "enabled" if request_middleware else "disabled",
+                None if request_middleware else "enable observability.request_middleware",
+            )
+        )
+    return tuple(checks)
+
+
+def _config_bool(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(value)

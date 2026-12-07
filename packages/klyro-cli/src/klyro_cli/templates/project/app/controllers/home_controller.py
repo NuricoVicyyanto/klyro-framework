@@ -5,6 +5,7 @@ from datetime import date
 
 from klyro import Config, Controller, JSONResponse, Request, Response, __version__
 from klyro_database import DatabaseManager
+from klyro_infrastructure import HealthRegistry
 from klyro_view import ViewEngine
 
 from app.services.greeting import GreetingService
@@ -19,11 +20,13 @@ class HomeController(Controller):
         config: Config,
         database: DatabaseManager,
         views: ViewEngine,
+        health_registry: HealthRegistry,
     ) -> None:
         self.greeting = greeting
         self.config = config
         self.database = database
         self.views = views
+        self.health_registry = health_registry
         self.environment = config.get_str("app.env", "development")
 
     async def index(self, request: Request) -> Response:
@@ -74,6 +77,29 @@ class HomeController(Controller):
             },
             status_code=200 if healthy else 503,
         )
+
+    async def readiness(self) -> JSONResponse:
+        """Report readiness across registered infrastructure checks."""
+        report = await self.health_registry.check()
+        return self.json(
+            {
+                "status": "ready" if report.ready else "not_ready",
+                "checks": [
+                    {
+                        "name": result.name,
+                        "healthy": result.healthy,
+                        "critical": result.critical,
+                        "error": result.error,
+                    }
+                    for result in report.results
+                ],
+            },
+            status_code=200 if report.ready else 503,
+        )
+
+    async def liveness(self) -> JSONResponse:
+        """Report that the application process is alive."""
+        return self.json({"status": "alive"})
 
     async def echo(self, request: Request) -> JSONResponse:
         """Echo a JSON request body."""

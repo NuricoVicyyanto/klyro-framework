@@ -58,12 +58,13 @@ def test_default_registry_discovers_commands() -> None:
         "db:check",
         "debug:routes",
         "debug:config",
+        "benchmark",
         "view:clear",
         "assets:build",
         "assets:dev",
         "assets:manifest",
     )
-    assert len(registry) == 40
+    assert len(registry) == 41
     assert "new" in registry
     assert registry.get("new") is not None
     assert registry.get("missing") is None
@@ -136,6 +137,7 @@ def test_default_cli_lists_generators_and_commands() -> None:
         "db:check",
         "debug:routes",
         "debug:config",
+        "benchmark",
         "view:clear",
         "assets:build",
         "assets:dev",

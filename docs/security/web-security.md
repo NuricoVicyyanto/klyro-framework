@@ -161,3 +161,6 @@ and cross-site cookies are genuinely required.
 - Run migrations for database tokens/RBAC before enabling those stores.
 - Monitor `AuthenticationFailed`, `AuthorizationDenied`, `TokenRevoked`,
   `PasswordChanged`, and rate-limit responses.
+
+See the full [security checklist](checklist.md) for application, data,
+dependency, observability, and incident-response gates.

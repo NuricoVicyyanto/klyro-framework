@@ -118,6 +118,16 @@ def test_mixed_dynamic_and_static_routes_follow_registration_order() -> None:
     assert router.routes[1] is static
 
 
+def test_static_shortcut_does_not_mask_dynamic_method_match() -> None:
+    router = Router()
+    router.get("/users/me", home)
+    dynamic = router.post("/users/{user_id}", create_user)
+
+    assert router.match("POST", "/users/me").route is dynamic
+    with pytest.raises(MethodNotAllowedError):
+        router.match("DELETE", "/users/me")
+
+
 def test_route_path_parameters_can_appear_inside_segments() -> None:
     router = Router()
     router.get("/images/{name}.png", home)

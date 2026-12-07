@@ -44,6 +44,7 @@ The generated skeleton includes one config module per infrastructure area.
 CONFIG = {
     "default": "default",
     "prefix": "klyro",
+    "fallback": None,  # optional store name for FailoverCache
     "stores": {
         "default": {
             "driver": "memory",  # memory | redis | null
@@ -68,6 +69,11 @@ Values are JSON-serialized. TTLs are in seconds. Namespaces are explicit and
 clearing one namespace does not remove another. In-memory operations are
 protected by an `asyncio` lock and are safe within one process.
 
+Set `fallback` to another configured store name to wrap stores in
+`FailoverCache`. Reads, writes, deletes, counters, TTL checks, and pings fall back
+only when the primary raises `CacheError`; health checks still report each raw
+store separately.
+
 ### Queue
 
 ```python
@@ -78,8 +84,14 @@ CONFIG = {
     "url": None,
     "max_attempts": 3,
     "retry_delay": 5,
+    "retry_backoff": True,
+    "retry_max_delay": 300,
+    "retry_jitter": 0.1,
     "job_timeout": 300,
     "poll_interval": 0.1,
+    "worker_concurrency": 1,
+    "max_queue_size": None,
+    "idempotency_ttl": 86400,
 }
 ```
 
@@ -114,6 +126,12 @@ The in-memory queue supports delays, retries, timeouts, failed-job inspection,
 retry, flush, and graceful worker shutdown. It is process-local. Use the Redis
 driver when web and worker processes must share jobs. `queue:work --once`
 processes at most one available job and exits.
+
+Retries use exponential backoff with jitter by default. Set `retry_backoff=False`
+to keep a fixed `retry_delay`. `max_queue_size` rejects dispatch when the queue is
+saturated. Pass `idempotency_key` to `dispatch()` or declare `idempotency_key` on
+the job class to deduplicate repeated dispatch within `idempotency_ttl`; job
+handlers should still be idempotent because delivery is at-least-once.
 
 ### Events
 

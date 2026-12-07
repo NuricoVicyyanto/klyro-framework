@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 import time
 from abc import ABC, abstractmethod
 from collections import deque
@@ -51,6 +52,7 @@ class Job:
     max_attempts: ClassVar[int | None] = None
     timeout: ClassVar[float | None] = None
     queue: ClassVar[str | None] = None
+    idempotency_key: ClassVar[str | None] = None
 
     async def handle(self, context: JobContext) -> Any:
         raise NotImplementedError("Job subclasses must implement handle()")
@@ -121,6 +123,7 @@ class JobEnvelope:
     max_attempts: int
     timeout: float
     available_at: float
+    idempotency_key: str | None = None
     created_at: datetime = field(default_factory=_utcnow)
 
 
@@ -197,6 +200,7 @@ class InMemoryQueue(QueueBackend):
         self._ready: deque[JobEnvelope] = deque()
         self._delayed: list[tuple[float, JobEnvelope]] = []
         self._failed: dict[str, FailedJob] = {}
+        self._idempotency: dict[str, tuple[str, float]] = {}
         self._condition = asyncio.Condition()
         self._closed = False
 
@@ -204,13 +208,76 @@ class InMemoryQueue(QueueBackend):
         if self._closed:
             raise QueueError("Queue backend is closed")
         _json(envelope.payload)
+        now = time.time()
         async with self._condition:
-            if envelope.available_at > time.time():
+            if envelope.idempotency_key:
+                existing = self._idempotency.get(envelope.idempotency_key)
+                if existing is not None and existing[1] > now:
+                    return existing[0]
+                if len(self._idempotency) >= 1024:
+                    self._idempotency = {
+                        key: value for key, value in self._idempotency.items() if value[1] > now
+                    }
+            if (
+                self.config.max_queue_size is not None
+                and len(self._ready) + len(self._delayed) >= self.config.max_queue_size
+            ):
+                raise QueueError(
+                    f"Queue {self.config.queue!r} is full "
+                    f"(max_queue_size={self.config.max_queue_size})"
+                )
+            if envelope.idempotency_key:
+                self._idempotency[envelope.idempotency_key] = (
+                    envelope.id,
+                    now + self.config.idempotency_ttl,
+                )
+            if envelope.available_at > now:
                 self._delayed.append((envelope.available_at, envelope))
             else:
                 self._ready.append(envelope)
             self._condition.notify_all()
         return envelope.id
+
+    def _retry_delay(self, attempt: int) -> float:
+        delay = self.config.retry_delay
+        if self.config.retry_backoff:
+            delay *= 2 ** max(0, attempt - 1)
+        delay = min(delay, self.config.retry_max_delay)
+        if self.config.retry_jitter and delay > 0:
+            delay += random.uniform(0, delay * self.config.retry_jitter)  # nosec B311
+        return max(0.0, delay)
+
+    async def _execute(self, executor: JobExecutor, envelope: JobEnvelope) -> None:
+        envelope.attempts += 1
+        try:
+            await executor.execute(envelope)
+        except Exception as exc:
+            if envelope.attempts < envelope.max_attempts:
+                envelope.available_at = time.time() + self._retry_delay(envelope.attempts)
+                async with self._condition:
+                    self._delayed.append((envelope.available_at, envelope))
+                    self._condition.notify_all()
+            else:
+                self._failed[envelope.id] = FailedJob(
+                    id=envelope.id,
+                    job_key=envelope.job_key,
+                    payload=dict(envelope.payload),
+                    queue=envelope.queue,
+                    attempts=envelope.attempts,
+                    error=f"{type(exc).__name__}: {exc}",
+                    failed_at=_utcnow(),
+                )
+
+    async def _worker(
+        self,
+        executor: JobExecutor,
+        stop_event: asyncio.Event | None,
+    ) -> None:
+        while not self._closed and not (stop_event and stop_event.is_set()):
+            envelope = await self._reserve(self.config.poll_interval)
+            if envelope is None:
+                continue
+            await self._execute(executor, envelope)
 
     def _move_delayed(self) -> None:
         now = time.time()
@@ -244,34 +311,22 @@ class InMemoryQueue(QueueBackend):
         once: bool = False,
         stop_event: asyncio.Event | None = None,
     ) -> None:
-        while not self._closed and not (stop_event and stop_event.is_set()):
+        if once:
             envelope = await self._reserve(self.config.poll_interval)
-            if envelope is None:
-                if once:
-                    return
-                continue
-            envelope.attempts += 1
-            try:
-                await executor.execute(envelope)
-            except Exception as exc:
-                if envelope.attempts < envelope.max_attempts:
-                    envelope.available_at = time.time() + self.config.retry_delay
-                    async with self._condition:
-                        self._delayed.append((envelope.available_at, envelope))
-                        self._condition.notify_all()
-                else:
-                    self._failed[envelope.id] = FailedJob(
-                        id=envelope.id,
-                        job_key=envelope.job_key,
-                        payload=dict(envelope.payload),
-                        queue=envelope.queue,
-                        attempts=envelope.attempts,
-                        error=f"{type(exc).__name__}: {exc}",
-                        failed_at=_utcnow(),
-                    )
-            if once:
-                return
-        return None
+            if envelope is not None:
+                await self._execute(executor, envelope)
+            return
+        workers = [
+            asyncio.create_task(self._worker(executor, stop_event))
+            for _ in range(self.config.worker_concurrency)
+        ]
+        try:
+            await asyncio.gather(*workers)
+        except asyncio.CancelledError:
+            for worker in workers:
+                worker.cancel()
+            await asyncio.gather(*workers, return_exceptions=True)
+            raise
 
     async def failed(self) -> tuple[FailedJob, ...]:
         return tuple(sorted(self._failed.values(), key=lambda job: job.failed_at, reverse=True))
@@ -289,6 +344,7 @@ class InMemoryQueue(QueueBackend):
             max_attempts=self.config.max_attempts,
             timeout=self.config.job_timeout,
             available_at=time.time(),
+            idempotency_key=None,
         )
         await self.enqueue(envelope)
         return envelope.id
@@ -306,6 +362,7 @@ class InMemoryQueue(QueueBackend):
     async def close(self) -> None:
         async with self._condition:
             self._closed = True
+            self._idempotency.clear()
             self._condition.notify_all()
 
 
@@ -359,6 +416,32 @@ class RedisQueue(QueueBackend):
     async def enqueue(self, envelope: JobEnvelope) -> str:
         await self.start()
         delay = max(0.0, envelope.available_at - time.time())
+        idempotency_key: str | None = None
+        if envelope.idempotency_key:
+            idempotency_key = f"klyro:queue:idempotency:{envelope.idempotency_key}"
+            existing = await self._pool.get(idempotency_key)
+            if existing:
+                return str(existing)
+        if self.config.max_queue_size is not None:
+            try:
+                pending = int(await self._pool.zcard(envelope.queue))
+            except Exception as exc:
+                raise QueueError(f"Redis queue size check failed: {type(exc).__name__}") from exc
+            if pending >= self.config.max_queue_size:
+                raise QueueError(
+                    f"Queue {envelope.queue!r} is full "
+                    f"(max_queue_size={self.config.max_queue_size})"
+                )
+        if idempotency_key is not None:
+            acquired = await self._pool.set(
+                idempotency_key,
+                envelope.id,
+                nx=True,
+                ex=max(1, int(self.config.idempotency_ttl)),
+            )
+            if not acquired:
+                existing = await self._pool.get(idempotency_key)
+                return str(existing or envelope.id)
         try:
             job = await self._pool.enqueue_job(
                 "klyro_job",
@@ -465,6 +548,7 @@ class RedisQueue(QueueBackend):
             keep_result=0,
             max_tries=1000,
             job_timeout=86400,
+            max_jobs=self.config.worker_concurrency,
             poll_delay=self.config.poll_interval,
             job_serializer=_json_serializer,
             job_deserializer=_json_deserializer,
@@ -587,7 +671,13 @@ class QueueManager:
         )
         return cls(settings, backend, registry=registry, container=container)
 
-    async def dispatch(self, job: Job, *, delay: float = 0) -> str:
+    async def dispatch(
+        self,
+        job: Job,
+        *,
+        delay: float = 0,
+        idempotency_key: str | None = None,
+    ) -> str:
         if self._closed:
             raise QueueError("Queue manager is closed")
         if delay < 0:
@@ -605,6 +695,7 @@ class QueueManager:
             max_attempts=job.max_attempts or self.config.max_attempts,
             timeout=job.timeout or self.config.job_timeout,
             available_at=time.time() + delay,
+            idempotency_key=idempotency_key or job.idempotency_key,
         )
         return await self.backend.enqueue(envelope)
 

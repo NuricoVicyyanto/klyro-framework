@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from klyro_cli.commands.about import about_command
 from klyro_cli.commands.api import api_docs_command
+from klyro_cli.commands.benchmark import benchmark_command
 from klyro_cli.commands.database import (
     db_seed_command,
     make_migration_command,
@@ -95,6 +96,7 @@ def create_default_registry() -> CommandRegistry:
             db_check_command,
             debug_routes_command,
             debug_config_command,
+            benchmark_command,
             view_clear_command,
             assets_build_command,
             assets_dev_command,

@@ -399,12 +399,87 @@ class CacheNamespace:
         return await self._store.ttl(key, namespace=self._namespace)
 
 
+class FailoverCache(CacheStore):
+    """Use a fallback store when the primary store raises a cache error."""
+
+    def __init__(self, primary: CacheStore, fallback: CacheStore) -> None:
+        self.primary = primary
+        self.fallback = fallback
+        self.config = primary.config
+        self.prefix = primary.prefix
+        self.default_ttl = primary.default_ttl
+        self.serializer = primary.serializer
+
+    async def start(self) -> None:
+        await self.primary.start()
+        await self.fallback.start()
+
+    async def close(self) -> None:
+        await self.primary.close()
+        await self.fallback.close()
+
+    async def get(self, key: str, default: T | None = None, *, namespace: str | None = None) -> Any:
+        try:
+            return await self.primary.get(key, default, namespace=namespace)
+        except CacheError:
+            return await self.fallback.get(key, default, namespace=namespace)
+
+    async def set(
+        self, key: str, value: Any, *, ttl: float | None = None, namespace: str | None = None
+    ) -> None:
+        try:
+            await self.primary.set(key, value, ttl=ttl, namespace=namespace)
+        except CacheError:
+            await self.fallback.set(key, value, ttl=ttl, namespace=namespace)
+
+    async def delete(self, key: str, *, namespace: str | None = None) -> bool:
+        try:
+            return await self.primary.delete(key, namespace=namespace)
+        except CacheError:
+            return await self.fallback.delete(key, namespace=namespace)
+
+    async def exists(self, key: str, *, namespace: str | None = None) -> bool:
+        try:
+            return await self.primary.exists(key, namespace=namespace)
+        except CacheError:
+            return await self.fallback.exists(key, namespace=namespace)
+
+    async def clear(self, *, namespace: str | None = None) -> int:
+        try:
+            return await self.primary.clear(namespace=namespace)
+        except CacheError:
+            return await self.fallback.clear(namespace=namespace)
+
+    async def increment(
+        self, key: str, amount: int = 1, *, ttl: float | None = None, namespace: str | None = None
+    ) -> int:
+        try:
+            return await self.primary.increment(key, amount, ttl=ttl, namespace=namespace)
+        except CacheError:
+            return await self.fallback.increment(key, amount, ttl=ttl, namespace=namespace)
+
+    async def ttl(self, key: str, *, namespace: str | None = None) -> float | None:
+        try:
+            return await self.primary.ttl(key, namespace=namespace)
+        except CacheError:
+            return await self.fallback.ttl(key, namespace=namespace)
+
+    async def ping(self) -> bool:
+        try:
+            if await self.primary.ping():
+                return True
+        except CacheError:
+            pass
+        return await self.fallback.ping()
+
+
 class CacheManager:
     """Own named cache stores for an application."""
 
     def __init__(self, config: CacheConfig) -> None:
         self.config = config
         self._stores: dict[str, CacheStore] = {}
+        self._wrappers: dict[str, CacheStore] = {}
         self._started = False
 
     @classmethod
@@ -417,14 +492,27 @@ class CacheManager:
 
     def store(self, name: str | None = None) -> CacheStore:
         resolved = self.config.default if name is None else name
-        existing = self._stores.get(resolved)
+        existing = self._wrappers.get(resolved)
+        if existing is not None:
+            return existing
+        primary = self._raw_store(resolved)
+        fallback = self.config.fallback
+        if fallback and resolved != fallback:
+            store: CacheStore = FailoverCache(primary, self._raw_store(fallback))
+        else:
+            store = primary
+        self._wrappers[resolved] = store
+        return store
+
+    def _raw_store(self, name: str) -> CacheStore:
+        existing = self._stores.get(name)
         if existing is not None:
             return existing
         try:
-            settings = self.config.stores[resolved]
+            settings = self.config.stores[name]
         except KeyError as exc:
             raise CacheError(
-                f"Unknown cache store {resolved!r}; configured: {', '.join(self.config.stores)}"
+                f"Unknown cache store {name!r}; configured: {', '.join(self.config.stores)}"
             ) from exc
         if settings.driver == "memory":
             store: CacheStore = InMemoryCache(settings)
@@ -432,7 +520,7 @@ class CacheManager:
             store = RedisCache(settings)
         else:
             store = NullCache(settings)
-        self._stores[resolved] = store
+        self._stores[name] = store
         return store
 
     def namespace(self, name: str, *, store: str | None = None) -> CacheNamespace:
@@ -442,17 +530,18 @@ class CacheManager:
         if self._started:
             return
         for name in self.config.stores:
-            await self.store(name).start()
+            await self._raw_store(name).start()
         self._started = True
 
     async def close(self) -> None:
         for store in reversed(list(self._stores.values())):
             await store.close()
         self._stores.clear()
+        self._wrappers.clear()
         self._started = False
 
     async def health(self) -> dict[str, bool]:
-        return {name: await self.store(name).ping() for name in self.config.stores}
+        return {name: await self._raw_store(name).ping() for name in self.config.stores}
 
     def __repr__(self) -> str:
         return f"CacheManager(default={self.config.default!r}, stores={list(self.config.stores)})"

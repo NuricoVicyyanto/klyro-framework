@@ -3,6 +3,68 @@
 All notable changes to Klyro are documented here. The project follows semantic
 versioning for its installable distributions.
 
+## 0.9.0 — Performance, scalability, and production hardening
+
+### Added
+
+- Reproducible component benchmark suite (`benchmarks/run.py`) with environment
+  metadata, throughput, mean/p50/p95/p99 latency, optional peak memory, stored
+  baselines, and machine-readable regression comparison.
+- `klyro benchmark` CLI command with `--iterations`, `--output`, `--json`, and
+  `--compare` options.
+- Request limits: `server.max_body_size` (`413`), `server.request_timeout`
+  (`504`), and optional `server.max_concurrent_requests`.
+- Queue `worker_concurrency`, `max_queue_size` backpressure, per-job
+  `idempotency_key`/`QueueManager.dispatch(..., idempotency_key=...)`,
+  exponential retry backoff, maximum retry delay, and jitter.
+- `FailoverCache` and `CacheConfig(fallback=...)` for explicit cache failover.
+- `config:check --strict` and `doctor --production` production validation covering
+  environment, debug mode, application key, CSRF, rate limits, trusted hosts,
+  CORS credentials, session cookie flags, shared-state warnings, database
+  configuration, storage defaults, and observability logging/middleware.
+- Generated projects expose registered `/health/ready` and `/health/live` routes
+  alongside `/health`, and configure request limits and `APP_KEY` scaffolding.
+- Documentation for performance, scalability, production configuration,
+  observability, deployment, compatibility, security review, upgrades, and v1.0
+  readiness.
+- Cancellation and backpressure tests for request slots and queue saturation.
+
+### Changed
+
+- Router static matching uses an index while preserving registration order for
+  static/dynamic conflicts. Local static matching improved from roughly 47k to
+  over 600k ops/s; ASGI static requests improved modestly.
+- Queue retries now use exponential backoff with jitter by default. Set
+  `retry_backoff=False` to retain fixed-delay behavior.
+- Existing applications keep unlimited/disabled request limits unless configured;
+  new generated projects set a 16 MiB body limit and 30-second timeout.
+- Workspace and all nine distributions now report version `0.9.0`.
+- Deployment and release documentation moved to `docs/deployment/` and
+  `docs/release/`.
+
+### Compatibility
+
+- v0.1.0–v0.8.0 public APIs remain available; no removals or renames.
+- Request limits, queue options, cache failover, diagnostics, benchmarks, and
+  health helpers are additive.
+- No custom HTTP server, ORM, test runner, debugger, APM backend, or JavaScript
+  bundler is added.
+- In-memory cache/queue/session/rate-limit/scheduler state remains process-local.
+
+### Verification
+
+- Full pytest suite: **432 passed, 9 skipped**.
+- Measured coverage: **84%** across all package source trees.
+- Ruff, Ruff format, and strict mypy pass.
+- Bandit reports no unresolved findings.
+- pip-audit reports no known vulnerabilities; local workspace distributions are
+  not on PyPI and are reported as unauditable.
+- Wheel/sdist builds and `twine check` succeed for all nine distributions.
+- PostgreSQL/MySQL/Redis/S3 live services were not available; optional tests skip
+  and are not claimed as certified.
+- Benchmark results are local component measurements, not comparative framework
+  claims.
+
 ## 0.8.0 — Testing, debugging, and developer tooling
 
 ### Added

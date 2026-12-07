@@ -1,23 +1,23 @@
 [project]
 name = "__PROJECT_NAME__"
-version = "0.8.0"
+version = "0.9.0"
 description = "A Klyro application"
 requires-python = ">=3.11"
 dependencies = [
-    "klyro-core>=0.8.0,<0.9.0",
-    "klyro-cli>=0.8.0,<0.9.0",
-    "klyro-database>=0.8.0,<0.9.0",
-    "klyro-infrastructure>=0.8.0,<0.9.0",
-    "klyro-api>=0.8.0,<0.9.0",
-    "klyro-security>=0.8.0,<0.9.0",
-    "klyro-vite>=0.8.0,<0.9.0",
-    "klyro-view>=0.8.0,<0.9.0",
+    "klyro-core>=0.9.0,<0.10.0",
+    "klyro-cli>=0.9.0,<0.10.0",
+    "klyro-database>=0.9.0,<0.10.0",
+    "klyro-infrastructure>=0.9.0,<0.10.0",
+    "klyro-api>=0.9.0,<0.10.0",
+    "klyro-security>=0.9.0,<0.10.0",
+    "klyro-vite>=0.9.0,<0.10.0",
+    "klyro-view>=0.9.0,<0.10.0",
 ]
 
 [dependency-groups]
 dev = [
     "httpx>=0.28.0",
-    "klyro-testing>=0.8.0,<0.9.0",
+    "klyro-testing>=0.9.0,<0.10.0",
     "mypy>=1.13.0",
     "pytest>=8.3.0",
     "hypothesis>=6.100",

@@ -5,7 +5,7 @@ ASGI. It provides a convention-driven application kernel, async SQLAlchemy ORM,
 enterprise infrastructure, authentication/authorization, and Jinja2 server-side
 views.
 
-**Current release:** `0.8.0`
+**Current release:** `0.9.0`
 
 ## Folder map
 
@@ -15,11 +15,17 @@ docs/
 ├── framework/               Kernel, architecture, controllers, config, CLI
 ├── database/                Connections, models, queries, migrations, seeders
 ├── infrastructure/          Cache, queues, events, storage, scheduler
-├── security/                Authentication, authorization, web security
+├── security/                Authentication, authorization, web security, checklist
 ├── frontend/                Views, assets, Vite, HTMX/Alpine, forms, SPA
 ├── api/                     Resources, pagination, OpenAPI
 ├── testing/                 Test client, debugging, profiling, CI quality
-├── operations/              Deployment and PyPI release
+├── performance/             Benchmarks, baselines, regression comparison
+├── scalability/             Stateless scaling, backpressure, topology
+├── production/              Hardening, failure behavior, shutdown
+├── observability/           Logging, metrics, tracing, health
+├── deployment/              VM/bare-metal topology, systemd, Nginx, workers
+├── compatibility/           Evidence-based runtime and service matrix
+├── release/                 Publishing, upgrade guide, v1.0 readiness
 └── releases/                Historical milestone plans
 ```
 
@@ -63,6 +69,7 @@ docs/
 | [Authentication](security/authentication.md) | Argon2id, login/logout, sessions, API tokens, password reset |
 | [Authorization](security/authorization.md) | RBAC, gates, policies, authorization middleware |
 | [Web security](security/web-security.md) | CSRF, CORS, rate limits, headers, proxies, redirects |
+| [Security checklist](security/checklist.md) | Production security review and release gate |
 | [v0.4 security scope](releases/v0.4.0.md) | Historical security milestone |
 
 ## Views and frontend
@@ -94,12 +101,25 @@ docs/
 | [Quality and CI](testing/quality.md) | Ruff, mypy, coverage, Bandit, pip-audit, GitHub Actions |
 | [v0.8 testing/tooling plan](releases/v0.8.0.md) | Historical testing and tooling milestone |
 
-## Operations and release
+## Performance and operations
 
 | Guide | Use it for |
 | --- | --- |
-| [Deployment](operations/deployment.md) | VM/bare-metal topology, systemd, Nginx, workers, scheduler |
-| [Publishing to PyPI](operations/releasing.md) | Build, token setup, TestPyPI, PyPI, 429 recovery, verification |
+| [Performance](performance/index.md) | Benchmark suite, current baseline, optimization evidence |
+| [Scalability](scalability/index.md) | Stateless scaling, topology, backpressure, shared state |
+| [Production configuration](production/index.md) | Hardening, failure behavior, secrets, shutdown |
+| [Observability](observability/index.md) | Logging, metrics, tracing, health/readiness/liveness |
+| [Deployment](deployment/index.md) | VM/bare-metal topology, systemd, Nginx, workers, scheduler |
+| [Compatibility](compatibility/index.md) | Evidence-based runtime, database, Redis, storage matrix |
+
+## Release
+
+| Guide | Use it for |
+| --- | --- |
+| [Publishing to PyPI](release/publishing.md) | Build, token setup, TestPyPI, PyPI, 429 recovery, verification |
+| [Upgrade guide](release/upgrade.md) | v0.8.0 → v0.9.0 changes and behavior review |
+| [v1.0.0 readiness](release/readiness.md) | Remaining certification, quality, and operations gaps |
+| [v0.9.0 plan](releases/v0.9.0.md) | Performance, scalability, and production hardening scope |
 
 ## Package map
 
@@ -134,3 +154,4 @@ docs/
 - [v0.6.0 view plan](releases/v0.6.0.md)
 - [v0.7.0 API/frontend plan](releases/v0.7.0.md)
 - [v0.8.0 testing/tooling plan](releases/v0.8.0.md)
+- [v0.9.0 performance/production plan](releases/v0.9.0.md)

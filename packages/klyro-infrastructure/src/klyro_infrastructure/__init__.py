@@ -5,6 +5,7 @@ from klyro_infrastructure.cache import CacheManager as CacheManager
 from klyro_infrastructure.cache import CacheNamespace as CacheNamespace
 from klyro_infrastructure.cache import CacheSerializer as CacheSerializer
 from klyro_infrastructure.cache import CacheStore as CacheStore
+from klyro_infrastructure.cache import FailoverCache as FailoverCache
 from klyro_infrastructure.cache import InMemoryCache as InMemoryCache
 from klyro_infrastructure.cache import NullCache as NullCache
 from klyro_infrastructure.cache import RedisCache as RedisCache
@@ -100,6 +101,7 @@ __all__ = [
     "EventDispatcher",
     "EventError",
     "FailedJob",
+    "FailoverCache",
     "HealthRegistry",
     "HealthReport",
     "HealthResult",

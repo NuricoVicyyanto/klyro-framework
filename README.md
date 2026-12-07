@@ -15,12 +15,14 @@ convention-driven developer experience. It is built directly on ASGI and mature
 Python infrastructure, without coupling the kernel to a particular server or
 deployment platform.
 
-> **Status:** v0.8.0 — testing, debugging, and developer tooling. In-process ASGI
-> test client, database isolation, factories, redacted diagnostics, opt-in
-> profiling, CLI doctor/test commands, and GitHub Actions quality gates, on top of
-> the v0.7 API/frontend, v0.6 views, v0.5 infrastructure, and v0.4 security scopes.
-> The v0.1–v0.3 kernel, ORM, migrations, and generated application contracts
-> remain compatible.
+> **Status:** v0.9.0 — performance, scalability, concurrency safety,
+> observability, and production hardening. Static-route indexing, bounded request
+> concurrency/timeouts/body limits, queue worker concurrency and idempotency,
+> cache failover, strict production diagnostics, health/readiness/liveness, and a
+> reproducible benchmark suite, on top of the v0.8 testing/tooling, v0.7
+> API/frontend, v0.6 views, v0.5 infrastructure, and v0.4 security scopes. The
+> v0.1–v0.3 kernel, ORM, migrations, and generated application contracts remain
+> compatible.
 
 ## Highlights
 
@@ -81,12 +83,12 @@ deployment platform.
 ## Documentation
 
 The complete documentation map is in **[docs/index.md](docs/index.md)**. It
-groups getting started, database, infrastructure, security, views, operations,
-and historical release plans.
+groups getting started, database, infrastructure, security, views, performance,
+operations, compatibility, and historical release plans.
 
 ## Installation
 
-Klyro v0.8.0 is developed and consumed from this monorepo:
+Klyro v0.9.0 is developed and consumed from this monorepo:
 
 ```bash
 git clone https://github.com/NuricoVicyyanto/klyro-framework.git
@@ -304,15 +306,21 @@ async with TestClient(app) as client:
 uv run klyro test
 uv run klyro test --coverage --cov-fail-under 80
 uv run klyro doctor
+uv run klyro config:check --strict
+uv run klyro doctor --production
 uv run klyro debug:routes
 uv run klyro debug:config
+uv run klyro benchmark --iterations 2000
 ```
 
 Database harnesses reject production URLs, and factories work with the existing
 Klyro ORM. Debug output is redacted; profiling is opt-in and disabled in
-production by default. See [docs/testing/index.md](docs/testing/index.md),
+production by default. Benchmark results include environment metadata and
+mean/p50/p95/p99 latency; compare against a stored baseline on the same hardware.
+See [docs/testing/index.md](docs/testing/index.md),
 [docs/testing/debugging.md](docs/testing/debugging.md), [docs/testing/profiling.md](docs/testing/profiling.md),
-and [docs/testing/quality.md](docs/testing/quality.md).
+[docs/testing/quality.md](docs/testing/quality.md), and
+[docs/performance/index.md](docs/performance/index.md).
 
 ## Repository layout
 
@@ -471,8 +479,10 @@ API tokens, password reset, RBAC/policies, CSRF/CORS/rate limits, Jinja2
 inheritance/components/escaping, URL helpers, static asset security, forms/flash,
 custom error pages, API resources/pagination/OpenAPI, Vite manifests/HMR, HTMX and
 Alpine helpers, in-process ASGI testing, database isolation, factories, redacted
-diagnostics, profiling, CLI doctor/test commands, generated-project acceptance, and
-a live Uvicorn server.
+diagnostics, profiling, CLI doctor/test/benchmark commands, bounded request
+concurrency/timeouts/body limits, queue worker concurrency and idempotency, cache
+failover, strict production configuration checks, health/readiness/liveness,
+generated-project acceptance, and a live Uvicorn server.
 PostgreSQL/MySQL/Redis/S3 tests skip unless explicit service URLs are configured.
 
 ## Architecture
@@ -480,10 +490,12 @@ PostgreSQL/MySQL/Redis/S3 tests skip unless explicit service URLs are configured
 See [docs/framework/architecture.md](docs/framework/architecture.md) for package boundaries, database
 and infrastructure lifecycles, public contracts, security boundaries, and
 acceptance verification. The implementation plan is in
-[docs/releases/v0.8.0.md](docs/releases/v0.8.0.md). v0.7 API/frontend, v0.6 views, v0.5
-infrastructure, and v0.4 security plans are also documented. Release history is in
-[CHANGELOG.md](CHANGELOG.md). PyPI build and upload instructions are in
-[docs/operations/releasing.md](docs/operations/releasing.md).
+[docs/releases/v0.9.0.md](docs/releases/v0.9.0.md). v0.8 testing/tooling, v0.7
+API/frontend, v0.6 views, v0.5 infrastructure, and v0.4 security plans are also
+documented. Release history is in [CHANGELOG.md](CHANGELOG.md). Production
+hardening, scalability, observability, compatibility, upgrade, and v1.0 readiness
+guides are under [docs/](docs/index.md). PyPI build and upload instructions are in
+[docs/release/publishing.md](docs/release/publishing.md).
 
 ## Community
 

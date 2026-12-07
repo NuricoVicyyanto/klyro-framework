@@ -91,3 +91,53 @@ async def test_redis_cache_contract_with_fake_redis(
     finally:
         await store.close()
         await fake.aclose()
+
+
+async def test_failover_cache_uses_fallback_on_primary_errors() -> None:
+    from klyro_infrastructure import CacheStore, CacheStoreConfig, FailoverCache
+
+    class BrokenCache(CacheStore):
+        async def start(self) -> None:
+            return None
+
+        async def close(self) -> None:
+            return None
+
+        async def get(self, key, default=None, *, namespace=None):
+            raise CacheError("primary unavailable")
+
+        async def set(self, key, value, *, ttl=None, namespace=None):
+            raise CacheError("primary unavailable")
+
+        async def delete(self, key, *, namespace=None):
+            raise CacheError("primary unavailable")
+
+        async def exists(self, key, *, namespace=None):
+            raise CacheError("primary unavailable")
+
+        async def clear(self, *, namespace=None):
+            raise CacheError("primary unavailable")
+
+        async def increment(self, key, amount=1, *, ttl=None, namespace=None):
+            raise CacheError("primary unavailable")
+
+        async def ttl(self, key, *, namespace=None):
+            raise CacheError("primary unavailable")
+
+        async def ping(self) -> bool:
+            return False
+
+    fallback = InMemoryCache(CacheStoreConfig(driver="memory", prefix="fallback"))
+    store = FailoverCache(
+        BrokenCache(CacheStoreConfig(driver="redis", url="redis://x")),
+        fallback,
+    )
+    await store.start()
+    try:
+        await store.set("key", {"ok": True}, ttl=10)
+        assert await store.get("key") == {"ok": True}
+        assert await store.exists("key") is True
+        assert await store.ping() is True
+        assert await store.clear() == 1
+    finally:
+        await store.close()

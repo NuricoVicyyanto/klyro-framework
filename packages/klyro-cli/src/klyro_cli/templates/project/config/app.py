@@ -7,6 +7,7 @@ CONFIG: dict[str, str] = {
     "env": os.getenv("APP_ENV", "development"),
     "debug": os.getenv("APP_DEBUG", "false"),
     "url": os.getenv("APP_URL", "http://127.0.0.1:8000"),
+    "key": os.getenv("APP_KEY", ""),
 }
 
 ENVIRONMENTS: dict[str, dict[str, str]] = {

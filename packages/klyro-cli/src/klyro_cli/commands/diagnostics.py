@@ -15,6 +15,7 @@ from klyro_cli.generators import GeneratorError, locate_project_root
 from klyro_cli.loader import ApplicationLoadError, load_application
 from klyro_database import DatabaseManager
 from klyro_testing import Doctor, inspect_routes, safe_config
+from klyro_testing.doctor import validate_production_config
 
 DEFAULT_APP = "bootstrap.app:app"
 
@@ -78,20 +79,22 @@ def test_command(coverage: bool, cov_fail_under: int | None, pytest_args: tuple[
 
 
 @click.command("doctor")
-def doctor_command() -> None:
+@click.option("--production", is_flag=True, help="Enable strict production checks.")
+def doctor_command(production: bool) -> None:
     """Check the environment, dependencies, and configured services."""
     app: Application | None
     try:
         app = _load_app()
     except click.ClickException:
         app = None
-    report = asyncio.run(Doctor(app, project_root=Path.cwd()).run())
+    report = asyncio.run(Doctor(app, project_root=Path.cwd(), production=production).run())
     click.echo(report.render())
     raise click.exceptions.Exit(report.exit_code)
 
 
 @click.command("config:check")
-def config_check_command() -> None:
+@click.option("--strict", is_flag=True, help="Validate production hardening rules.")
+def config_check_command(strict: bool) -> None:
     """Validate required application configuration without exposing secrets."""
     app = _load_app()
     try:
@@ -100,7 +103,15 @@ def config_check_command() -> None:
         raise click.ClickException(
             f"Configuration check failed: {type(exc).__name__}: {exc}"
         ) from exc
-    click.echo("Configuration OK.")
+    if not strict:
+        click.echo("Configuration OK.")
+        return
+    checks = validate_production_config(app)
+    for check in checks:
+        click.echo(f"[{check.status.upper()}] {check.name}: {check.message}")
+    if any(check.status == "error" for check in checks):
+        raise click.exceptions.Exit(1)
+    click.echo("Strict production configuration OK.")
 
 
 @click.command("db:check")
