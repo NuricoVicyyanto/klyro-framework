@@ -213,6 +213,7 @@ entry points:
 | [Getting started](docs/getting-started/index.md) | Installation and first application |
 | [Tutorial](docs/getting-started/tutorial.md) | Controller, model, migration, and tests |
 | [Architecture](docs/architecture/index.md) | Package boundaries and lifecycle |
+| [Architecture handbook (Word)](docs/Klyro_Technical_Architecture_and_Forward_Roadmap_v1.0.docx) | 117-page technical, product, security, operations, and roadmap handbook |
 | [Fundamentals](docs/fundamentals/index.md) | Request lifecycle and core concepts |
 | [CLI reference](docs/framework/cli.md) | Commands, generators, and exit behavior |
 | [API reference](docs/api-reference/index.md) | Public exports by package |

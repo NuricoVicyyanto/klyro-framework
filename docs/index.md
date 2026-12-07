@@ -16,6 +16,7 @@ views.
 | [First application tutorial](getting-started/tutorial.md) | Model, migration, controller, tests |
 | [Fundamentals](fundamentals/index.md) | Request lifecycle and core concepts |
 | [Architecture](architecture/index.md) | Package boundaries and contracts |
+| [Architecture handbook (Word)](Klyro_Technical_Architecture_and_Forward_Roadmap_v1.0.docx) | 117-page technical, product, security, operations, and roadmap handbook |
 | [Troubleshooting](troubleshooting/index.md) | Common failures and diagnostics |
 
 ## Framework guides
