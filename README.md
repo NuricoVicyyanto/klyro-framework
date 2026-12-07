@@ -37,6 +37,10 @@ Klyro 1.0.0 is the first stable release. No documented v0.1 through v0.9 public
 API was removed or renamed. New deprecations are announced before removal under
 the [deprecation policy](docs/compatibility/deprecation-policy.md).
 
+## Preview
+
+![Klyro generated application landing page](assets/klyro-dashboard-preview.png)
+
 ## Design principles
 
 - **Async-native:** request handling, database access, cache, queues, and
