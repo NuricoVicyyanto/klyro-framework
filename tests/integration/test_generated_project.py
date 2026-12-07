@@ -190,6 +190,7 @@ def test_generated_project_structure(generated_project: Path) -> None:
         "resources/views/errors/500.html",
         "resources/assets/css/app.css",
         "resources/assets/js/app.js",
+        "resources/assets/images/klyro-logo.svg",
         "public/.gitkeep",
     ):
         assert (generated_project / relative).is_file(), relative
@@ -218,4 +219,4 @@ async def test_generated_static_asset_is_served(application: Application) -> Non
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/css")
     assert response.headers["cache-control"].startswith("public, max-age=")
-    assert "--accent" in response.text
+    assert "--coral" in response.text

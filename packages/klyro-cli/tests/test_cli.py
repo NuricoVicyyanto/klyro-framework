@@ -78,6 +78,7 @@ def test_new_creates_complete_project(tmp_path: Path, monkeypatch: pytest.Monkey
         "resources/views/errors/500.html",
         "resources/assets/css/app.css",
         "resources/assets/js/app.js",
+        "resources/assets/images/klyro-logo.svg",
         "public/.gitkeep",
         "routes/web.py",
         "storage/.gitkeep",

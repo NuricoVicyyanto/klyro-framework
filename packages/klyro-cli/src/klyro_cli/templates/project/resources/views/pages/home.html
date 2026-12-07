@@ -3,27 +3,69 @@
 {% block title %}{{ app_name }}{% endblock %}
 
 {% block content %}
-<main>
-  <div class="mark" aria-hidden="true">K</div>
-  <p class="eyebrow">Klyro {{ klyro_version }}</p>
-  <h1>Your application is <em>live.</em></h1>
-  <p class="message">{{ app_message }}</p>
+<main class="page">
+  <header class="topbar">
+    <a class="brand" href="{{ url('home') }}" aria-label="Klyro home">
+      <img src="{{ asset('images/klyro-logo.svg') }}" alt="" width="38" height="38">
+      <span class="brand-name">Klyro</span>
+      <span class="brand-divider" aria-hidden="true">/</span>
+      <span class="brand-app">{{ app_name }}</span>
+    </a>
+    <span class="version">v{{ klyro_version }}</span>
+  </header>
 
-  <div class="meta">
-    {% include "components/badge.html" with context %}
-    <span>Python {{ python_version }}</span>
-    <span>{{ database_driver }}</span>
-  </div>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">{{ environment }} environment</p>
+      <h1>Your application is <span>live.</span></h1>
+      <p class="lede">{{ app_message }}</p>
 
-  <nav aria-label="Application links">
-    <a href="{{ url('home') }}">Home</a>
-    <a href="{{ url('api.info') }}">API</a>
-    <a href="{{ url('health') }}">Health</a>
-    <a href="{{ url('greet', name='Klyro') }}">Example</a>
-  </nav>
+      <div class="actions">
+        <a class="button button-primary" href="{{ url('api.info') }}">Open API</a>
+        <a class="button" href="{{ url('health') }}">Health check</a>
+        <a class="button button-quiet" href="{{ url('greet', name='Klyro') }}">Example route</a>
+      </div>
+
+      <div class="meta">
+        {% include "components/badge.html" with context %}
+        <span>Python {{ python_version }}</span>
+        <span>{{ database_driver }}</span>
+      </div>
+    </div>
+
+    <aside class="runtime" aria-label="Runtime information">
+      <div class="runtime-head">
+        <span>Runtime</span>
+        <span class="runtime-state">Healthy</span>
+      </div>
+      <dl class="runtime-list">
+        <div><dt>Application</dt><dd>{{ app_name }}</dd></div>
+        <div><dt>Environment</dt><dd>{{ environment }}</dd></div>
+        <div><dt>Database</dt><dd>{{ database_driver }}</dd></div>
+        <div><dt>Request</dt><dd><code>{{ request_id[:12] }}</code></dd></div>
+      </dl>
+      <div class="endpoints">
+        <a href="{{ url('api.info') }}"><span>GET /api</span><small>JSON</small></a>
+        <a href="{{ url('health') }}"><span>GET /health</span><small>DB</small></a>
+        <a href="{{ url('greet', name='Klyro') }}"><span>GET /hello/Klyro</span><small>Demo</small></a>
+      </div>
+    </aside>
+  </section>
+
+  <section class="next">
+    <div class="next-copy">
+      <p class="section-label">Next step</p>
+      <h2>Build, test, ship.</h2>
+      <p>Start in <code>app/</code>, then verify the project with the built-in tooling.</p>
+    </div>
+    <div class="commands" aria-label="Useful commands">
+      <div><span>Run tests</span><code>uv run klyro test</code></div>
+      <div><span>Check environment</span><code>uv run klyro doctor</code></div>
+    </div>
+  </section>
 
   <footer>
-    {{ app_name }} · {{ year }}<br>
+    <span>{{ app_name }} · {{ year }}</span>
     <span>Request {{ request_id }}</span>
   </footer>
 </main>
