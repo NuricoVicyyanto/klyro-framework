@@ -29,7 +29,7 @@ versions outside the matrix above.
 | PostgreSQL (`asyncpg`) | Implemented, not live-certified | Code path and optional test gated by `KLYRO_TEST_POSTGRES_URL` |
 | MySQL (`aiomysql`) | Implemented, not live-certified | Code path and optional test gated by `KLYRO_TEST_MYSQL_URL` |
 
-No PostgreSQL or MySQL service was available during v0.9.0 verification. The
+No PostgreSQL or MySQL service was available during v1.0.0 verification. The
 optional tests skip when their environment variables are absent; they are not
 reported as passing.
 
@@ -80,12 +80,12 @@ is certified by this repository's tests.
 
 | Release line | Status |
 | --- | --- |
-| v0.1.0–v0.8.0 public APIs | Preserved through v0.9.0; no removals or renames |
-| v0.9.0 public APIs | Additive request limits, queue options, cache failover, diagnostics, benchmark, and health helpers |
-| v1.0.0 | Not started |
+| v0.1.0–v0.9.0 public APIs | Preserved through v1.0.0; no removals or renames |
+| v1.0.0 public APIs | Stable; additive `klyro install`, compatibility docs, and reference applications |
+| v1.0.0 | Stable release surface documented and tested |
 
 Deprecations must be documented for at least one minor release before removal.
-v0.9.0 introduces no new deprecations.
+v1.0.0 introduces no new deprecations.
 
 ## What is explicitly not claimed
 

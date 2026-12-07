@@ -1,6 +1,6 @@
 # __PROJECT_NAME__
 
-A Klyro 0.9.0 application.
+A Klyro 1.0.0 application.
 
 ## Requirements
 
@@ -10,8 +10,8 @@ A Klyro 0.9.0 application.
 ## Run
 
 ```bash
-uv sync
-uv run klyro serve
+klyro install
+klyro serve
 ```
 
 Open <http://127.0.0.1:8000>. The home route is a single-page controller-rendered
@@ -234,13 +234,13 @@ revision.
 ## Test and quality checks
 
 ```bash
-uv run klyro test
-uv run klyro test --coverage --cov-fail-under 80
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy
-uv run klyro doctor
+klyro test
+klyro test --coverage --cov-fail-under 80
+pytest
+ruff check .
+ruff format --check .
+mypy
+klyro doctor
 ```
 
 ## Local framework development

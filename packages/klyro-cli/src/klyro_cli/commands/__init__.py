@@ -29,6 +29,7 @@ from klyro_cli.commands.infrastructure import (
     schedule_list_command,
     schedule_run_command,
 )
+from klyro_cli.commands.install import install_command
 from klyro_cli.commands.make import (
     make_api_controller_command,
     make_auth_command,
@@ -61,6 +62,7 @@ def create_default_registry() -> CommandRegistry:
     return CommandRegistry(
         [
             new_command,
+            install_command,
             serve_command,
             route_list_command,
             about_command,

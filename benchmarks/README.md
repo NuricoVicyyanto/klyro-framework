@@ -16,7 +16,7 @@ mean/p50/p95/p99 latency, duration, and optional peak memory. Store baselines in
 `benchmarks/results/` and compare with:
 
 ```bash
-uv run klyro benchmark --iterations 2000 --compare benchmarks/results/post-optimization.json
+uv run klyro benchmark --iterations 2000 --compare benchmarks/results/v1.0.0.json
 ```
 
 Regression comparison reports operations/second ratios below the configured

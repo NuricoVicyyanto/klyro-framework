@@ -3,6 +3,64 @@
 All notable changes to Klyro are documented here. The project follows semantic
 versioning for its installable distributions.
 
+## 1.0.0 — Stable release
+
+### Added
+
+- `klyro install` command, completing the documented
+  `new → install → serve` workflow. It uses `uv sync` when available and falls
+  back to `pip install -e .`; it supports `--no-dev`, `--frozen`, and `--dry-run`.
+- Backward compatibility and deprecation policies with public-API compatibility
+  tests.
+- Security model and production security checklist.
+- Full application-lifecycle integration coverage across configuration,
+  providers, DI, views, sessions, authentication, authorization, database,
+  cache, events, queue, responses, exceptions, health, and shutdown.
+- Bounded-concurrency load test and reference-application tests.
+- Reference applications: hello world, REST API, full-stack Jinja2, and
+  background jobs.
+- Generated-project documentation structure covering getting started,
+  fundamentals, routing, controllers, middleware, DI, configuration, database,
+  migrations, authentication, authorization, cache, queues, events, storage,
+  scheduling, views, frontend, API, testing, performance, deployment, security,
+  observability, plugins, upgrade, troubleshooting, and API reference.
+- Root `RELEASE_NOTES.md`, `UPGRADE.md`, and updated `SECURITY.md`.
+- Documentation link check and coverage threshold enforcement.
+
+### Changed
+
+- All nine distributions, workspace metadata, runtime version constants, and
+  generated projects report version `1.0.0`.
+- Package classifiers now declare `Development Status :: 5 - Production/Stable`.
+- Generated projects install dependencies with `klyro install` and use
+  `>=1.0.0,<2.0.0` Klyro dependency bounds.
+- CI enforces an 80% measured coverage floor; critical-path expectations are
+  documented separately.
+
+### Compatibility
+
+- v0.1–v0.9 documented public APIs remain available; no removals or renames.
+- No new deprecations.
+- Additive CLI command, documentation, tests, and reference applications.
+- Optional Redis/PostgreSQL/MySQL/S3 live certification remains outstanding and
+  documented.
+
+### Verification
+
+- Full suite: **448 passed, 9 skipped**.
+- Source coverage: **84.38%** (test files excluded); CI floor **80%**.
+- Ruff lint/format and strict mypy pass.
+- Bandit reports no unresolved findings.
+- pip-audit reports no known vulnerabilities for audited dependencies.
+- All nine wheel/sdist pairs build and pass `twine check`.
+- Clean virtual-environment install succeeds for all wheels; `klyro --version`
+  reports `1.0.0`.
+- Generated project created from the workspace installs with `klyro install`,
+  imports, lists routes, passes 13 tests, and passes `config:check`/`doctor`.
+- PostgreSQL/MySQL/Redis/S3 live services were not available; optional tests skip
+  and are not claimed as certified.
+- No PyPI publication or git tag was performed.
+
 ## 0.9.0 — Performance, scalability, and production hardening
 
 ### Added

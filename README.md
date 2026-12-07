@@ -15,14 +15,11 @@ convention-driven developer experience. It is built directly on ASGI and mature
 Python infrastructure, without coupling the kernel to a particular server or
 deployment platform.
 
-> **Status:** v0.9.0 — performance, scalability, concurrency safety,
-> observability, and production hardening. Static-route indexing, bounded request
-> concurrency/timeouts/body limits, queue worker concurrency and idempotency,
-> cache failover, strict production diagnostics, health/readiness/liveness, and a
-> reproducible benchmark suite, on top of the v0.8 testing/tooling, v0.7
-> API/frontend, v0.6 views, v0.5 infrastructure, and v0.4 security scopes. The
-> v0.1–v0.3 kernel, ORM, migrations, and generated application contracts remain
-> compatible.
+> **Status:** v1.0.0 — stable release. Build Beyond Boundaries. Public APIs are
+> stable across the 1.x series, with documented compatibility and deprecation
+> policies. The framework includes the kernel, async ORM/migrations, cache,
+> queues, events, storage, scheduling, observability, authentication,
+> authorization, views, API/OpenAPI, testing, CLI, and reference applications.
 
 ## Highlights
 
@@ -83,12 +80,15 @@ deployment platform.
 ## Documentation
 
 The complete documentation map is in **[docs/index.md](docs/index.md)**. It
-groups getting started, database, infrastructure, security, views, performance,
-operations, compatibility, and historical release plans.
+guides for getting started, fundamentals, routing, controllers, middleware,
+dependency injection, configuration, database, migrations, authentication,
+authorization, cache, queues, events, storage, scheduling, views, frontend, API,
+testing, performance, deployment, security, observability, plugins, upgrade, and
+troubleshooting.
 
 ## Installation
 
-Klyro v0.9.0 is developed and consumed from this monorepo:
+Klyro v1.0.0 is developed and consumed from this monorepo:
 
 ```bash
 git clone https://github.com/NuricoVicyyanto/klyro-framework.git
@@ -129,10 +129,10 @@ pip install "klyro-database[mysql]"      # aiomysql
 ## Quick start
 
 ```bash
-uv run klyro new hello-world
+klyro new hello-world
 cd hello-world
-uv sync
-uv run klyro serve
+klyro install
+klyro serve
 ```
 
 Open <http://127.0.0.1:8000>. The default page is a single full-screen,
@@ -142,7 +142,8 @@ health at `/health`.
 
 When Klyro is installed from this source checkout, `klyro new` adds local
 `[tool.uv.sources]` paths so generated projects use the local framework packages.
-Remove those paths when using published releases.
+Remove those paths when using published releases. From the repository root, the
+same workflow is available with `uv run klyro ...`.
 
 ## Database quick start
 
@@ -322,6 +323,20 @@ See [docs/testing/index.md](docs/testing/index.md),
 [docs/testing/quality.md](docs/testing/quality.md), and
 [docs/performance/index.md](docs/performance/index.md).
 
+## Reference applications
+
+Runnable examples live in [`examples/`](examples/README.md):
+
+- [`hello_world`](examples/hello_world/README.md) — routing and responses.
+- [`rest_api`](examples/rest_api/README.md) — resources, collections, OpenAPI.
+- [`full_stack`](examples/full_stack/README.md) — Jinja2 views and JSON.
+- [`background_jobs`](examples/background_jobs/README.md) — queue dispatch/worker.
+
+```bash
+uv run uvicorn examples.hello_world.app:app --reload
+uv run pytest tests/integration/test_examples.py -q
+```
+
 ## Repository layout
 
 ```
@@ -447,6 +462,7 @@ klyro assets:manifest
 klyro make:resource UserResource
 klyro make:api-controller UserController
 klyro api:docs --output openapi.json
+klyro install
 klyro test [--coverage]
 klyro doctor
 klyro config:check
@@ -487,14 +503,12 @@ PostgreSQL/MySQL/Redis/S3 tests skip unless explicit service URLs are configured
 
 ## Architecture
 
-See [docs/framework/architecture.md](docs/framework/architecture.md) for package boundaries, database
-and infrastructure lifecycles, public contracts, security boundaries, and
-acceptance verification. The implementation plan is in
-[docs/releases/v0.9.0.md](docs/releases/v0.9.0.md). v0.8 testing/tooling, v0.7
-API/frontend, v0.6 views, v0.5 infrastructure, and v0.4 security plans are also
-documented. Release history is in [CHANGELOG.md](CHANGELOG.md). Production
-hardening, scalability, observability, compatibility, upgrade, and v1.0 readiness
-guides are under [docs/](docs/index.md). PyPI build and upload instructions are in
+See [docs/framework/architecture.md](docs/framework/architecture.md) for package
+boundaries, database and infrastructure lifecycles, public contracts, security
+boundaries, and acceptance verification. Release notes are in
+[RELEASE_NOTES.md](RELEASE_NOTES.md), upgrade steps in [UPGRADE.md](UPGRADE.md),
+and history in [CHANGELOG.md](CHANGELOG.md). The full documentation map is in
+[docs/index.md](docs/index.md). PyPI build and publishing instructions are in
 [docs/release/publishing.md](docs/release/publishing.md).
 
 ## Community

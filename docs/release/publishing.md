@@ -31,7 +31,7 @@ Update all of these to the same version:
 - `CHANGELOG.md`
 - version references in `README.md`, architecture, and release docs
 
-Never reuse a version that already exists on PyPI. A fix after `0.9.0` becomes
+Never reuse a version that already exists on PyPI. A fix after `1.0.0` becomes
 `0.9.1`.
 
 ### 2. Run gates
@@ -75,7 +75,7 @@ partial or retried upload, list only the missing files explicitly.
 pip index versions klyro-cli
 python -m venv .venv-pypi-test
 .venv-pypi-test/Scripts/activate
-pip install "klyro-cli==0.9.0"
+pip install "klyro-cli==1.0.0"
 klyro --version
 klyro new demo-app
 ```
@@ -135,8 +135,8 @@ uv run pip-audit
 ```
 
 Expected current baseline: all tests pass, optional PostgreSQL/MySQL/Redis/S3
-tests skip when services are not configured. The v0.9.0 verification baseline is
-**432 passed, 9 skipped** with **84%** measured coverage.
+tests skip when services are not configured. The v1.0.0 verification baseline is
+**448 passed, 9 skipped** with **84.38%** source coverage.
 
 ## Build artifacts
 
@@ -149,24 +149,24 @@ This creates a wheel and sdist for every package:
 
 ```text
 dist/
-├── klyro_cli-0.9.0-py3-none-any.whl
-├── klyro_cli-0.9.0.tar.gz
-├── klyro_core-0.9.0-py3-none-any.whl
-├── klyro_core-0.9.0.tar.gz
-├── klyro_database-0.9.0-py3-none-any.whl
-├── klyro_database-0.9.0.tar.gz
-├── klyro_infrastructure-0.9.0-py3-none-any.whl
-├── klyro_infrastructure-0.9.0.tar.gz
-├── klyro_security-0.9.0-py3-none-any.whl
-├── klyro_security-0.9.0.tar.gz
-├── klyro_view-0.9.0-py3-none-any.whl
-├── klyro_view-0.9.0.tar.gz
-├── klyro_api-0.9.0-py3-none-any.whl
-├── klyro_api-0.9.0.tar.gz
-├── klyro_vite-0.9.0-py3-none-any.whl
-├── klyro_vite-0.9.0.tar.gz
-├── klyro_testing-0.9.0-py3-none-any.whl
-└── klyro_testing-0.9.0.tar.gz
+├── klyro_cli-1.0.0-py3-none-any.whl
+├── klyro_cli-1.0.0.tar.gz
+├── klyro_core-1.0.0-py3-none-any.whl
+├── klyro_core-1.0.0.tar.gz
+├── klyro_database-1.0.0-py3-none-any.whl
+├── klyro_database-1.0.0.tar.gz
+├── klyro_infrastructure-1.0.0-py3-none-any.whl
+├── klyro_infrastructure-1.0.0.tar.gz
+├── klyro_security-1.0.0-py3-none-any.whl
+├── klyro_security-1.0.0.tar.gz
+├── klyro_view-1.0.0-py3-none-any.whl
+├── klyro_view-1.0.0.tar.gz
+├── klyro_api-1.0.0-py3-none-any.whl
+├── klyro_api-1.0.0.tar.gz
+├── klyro_vite-1.0.0-py3-none-any.whl
+├── klyro_vite-1.0.0.tar.gz
+├── klyro_testing-1.0.0-py3-none-any.whl
+└── klyro_testing-1.0.0.tar.gz
 ```
 
 Optional metadata validation:
@@ -204,9 +204,44 @@ python -m venv .venv-test
 python -m pip install \
   --index-url https://test.pypi.org/simple/ \
   --extra-index-url https://pypi.org/simple/ \
-  klyro-cli==0.9.0
+  klyro-cli==1.0.0
 klyro --version
 ```
+
+## Trusted publishing
+
+PyPI supports Trusted Publishing through GitHub Actions OIDC, avoiding long-lived
+API tokens.
+
+1. Create a pending publisher (or configure an existing project) on PyPI for the
+   repository, workflow filename, and environment name.
+2. Repeat for all nine distributions.
+3. Use a protected GitHub environment such as `pypi` with required reviewers.
+4. Grant only `id-token: write` and `contents: read` to the publishing job.
+5. Publish only from a manually approved `workflow_dispatch` release job.
+
+Example job shape:
+
+```yaml
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv build --all-packages --out-dir dist
+      - run: uv tool run --from twine twine check dist/*
+      - uses: pypa/gh-action-pypi-publish@release/v1
+```
+
+Do not create or enable the workflow until publishing is explicitly authorized.
+A token-based `uv publish` remains supported for manual releases.
 
 ## Publish to PyPI
 
@@ -222,18 +257,18 @@ uv publish --token "$UV_PUBLISH_TOKEN" dist/*
 
 Upload all packages in one run for a coordinated release.
 
-## Current v0.9.0 release status
+## Current v1.0.0 release status
 
 Last verified during the v0.8.0 release cycle on **2026-12-07**; re-check before
-publishing. v0.8.0 was not published, so v0.9.0 remains the first coordinated
+publishing. v0.8.0 and v0.9.0 were not published; v1.0.0 is the first coordinated
 upload for the five newer distributions.
 
 | Package | Latest PyPI version | Remaining work |
 | --- | --- | --- |
-| `klyro-core` | 0.6.0 | upload 0.9.0 wheel + sdist |
+| `klyro-core` | 0.6.0 | upload 1.0.0 wheel + sdist |
 | `klyro-cli` | 0.6.0 | upload last, after dependencies exist |
-| `klyro-database` | 0.6.0 | upload 0.9.0 wheel + sdist |
-| `klyro-infrastructure` | 0.6.0 | upload 0.9.0 wheel + sdist |
+| `klyro-database` | 0.6.0 | upload 1.0.0 wheel + sdist |
+| `klyro-infrastructure` | 0.6.0 | upload 1.0.0 wheel + sdist |
 | `klyro-security` | not created | create new project |
 | `klyro-view` | not created | create new project |
 | `klyro-api` | not created | create new project |
@@ -255,12 +290,12 @@ it starts with `klyro_api` and will hit the new-project rate limit again.
 
 ```bash
 uv publish \
-  dist/klyro_core-0.9.0-py3-none-any.whl \
-  dist/klyro_core-0.9.0.tar.gz \
-  dist/klyro_database-0.9.0-py3-none-any.whl \
-  dist/klyro_database-0.9.0.tar.gz \
-  dist/klyro_infrastructure-0.9.0-py3-none-any.whl \
-  dist/klyro_infrastructure-0.9.0.tar.gz
+  dist/klyro_core-1.0.0-py3-none-any.whl \
+  dist/klyro_core-1.0.0.tar.gz \
+  dist/klyro_database-1.0.0-py3-none-any.whl \
+  dist/klyro_database-1.0.0.tar.gz \
+  dist/klyro_infrastructure-1.0.0-py3-none-any.whl \
+  dist/klyro_infrastructure-1.0.0.tar.gz
 ```
 
 Existing projects do not consume the new-project quota.
@@ -277,14 +312,14 @@ PyPI Organization.
 
 ```bash
 uv publish \
-  dist/klyro_security-0.9.0-py3-none-any.whl \
-  dist/klyro_security-0.9.0.tar.gz \
-  dist/klyro_view-0.9.0-py3-none-any.whl \
-  dist/klyro_view-0.9.0.tar.gz \
-  dist/klyro_api-0.9.0-py3-none-any.whl \
-  dist/klyro_api-0.9.0.tar.gz \
-  dist/klyro_vite-0.9.0-py3-none-any.whl \
-  dist/klyro_vite-0.9.0.tar.gz
+  dist/klyro_security-1.0.0-py3-none-any.whl \
+  dist/klyro_security-1.0.0.tar.gz \
+  dist/klyro_view-1.0.0-py3-none-any.whl \
+  dist/klyro_view-1.0.0.tar.gz \
+  dist/klyro_api-1.0.0-py3-none-any.whl \
+  dist/klyro_api-1.0.0.tar.gz \
+  dist/klyro_vite-1.0.0-py3-none-any.whl \
+  dist/klyro_vite-1.0.0.tar.gz
 ```
 
 This creates four new projects. `klyro-view` is published after
@@ -294,23 +329,23 @@ This creates four new projects. `klyro-view` is published after
 
 ```bash
 uv publish \
-  dist/klyro_testing-0.9.0-py3-none-any.whl \
-  dist/klyro_testing-0.9.0.tar.gz
+  dist/klyro_testing-1.0.0-py3-none-any.whl \
+  dist/klyro_testing-1.0.0.tar.gz
 ```
 
 ### Stage 4 — publish `klyro-cli` last
 
-`klyro-cli 0.9.0` depends on the new packages. Publish it only after they exist:
+`klyro-cli 1.0.0` depends on the new packages. Publish it only after they exist:
 
 ```bash
 uv publish \
-  dist/klyro_cli-0.9.0-py3-none-any.whl \
-  dist/klyro_cli-0.9.0.tar.gz
+  dist/klyro_cli-1.0.0-py3-none-any.whl \
+  dist/klyro_cli-1.0.0.tar.gz
 ```
 
 ### Tomorrow checklist
 
-- [ ] Confirm `klyro-core`, `klyro-database`, and `klyro-infrastructure` show 0.9.0.
+- [ ] Confirm `klyro-core`, `klyro-database`, and `klyro-infrastructure` show 1.0.0.
 - [ ] Confirm the new-project rate-limit window has passed.
 - [ ] Publish `klyro-security`, `klyro-view`, `klyro-api`, and `klyro-vite`.
 - [ ] Wait another 24 hours for `klyro-testing`.
@@ -346,10 +381,10 @@ passes, upload only those files:
 
 ```bash
 uv publish \
-  dist/klyro_security-0.9.0-py3-none-any.whl \
-  dist/klyro_security-0.9.0.tar.gz \
-  dist/klyro_view-0.9.0-py3-none-any.whl \
-  dist/klyro_view-0.9.0.tar.gz
+  dist/klyro_security-1.0.0-py3-none-any.whl \
+  dist/klyro_security-1.0.0.tar.gz \
+  dist/klyro_view-1.0.0-py3-none-any.whl \
+  dist/klyro_view-1.0.0.tar.gz
 ```
 
 If only wheels were uploaded for the existing projects and their sdists are
@@ -358,10 +393,10 @@ project does not count as creating a new project:
 
 ```bash
 uv publish \
-  dist/klyro_core-0.9.0.tar.gz \
-  dist/klyro_cli-0.9.0.tar.gz \
-  dist/klyro_database-0.9.0.tar.gz \
-  dist/klyro_infrastructure-0.9.0.tar.gz
+  dist/klyro_core-1.0.0.tar.gz \
+  dist/klyro_cli-1.0.0.tar.gz \
+  dist/klyro_database-1.0.0.tar.gz \
+  dist/klyro_infrastructure-1.0.0.tar.gz
 ```
 
 Do not run `uv publish dist/*` after a partial upload: PyPI rejects duplicate
@@ -405,7 +440,7 @@ Clean install test:
 ```bash
 python -m venv .venv-pypi-test
 .venv-pypi-test/Scripts/activate
-python -m pip install "klyro-cli==0.9.0"
+python -m pip install "klyro-cli==1.0.0"
 klyro --version
 klyro new demo-app
 ```

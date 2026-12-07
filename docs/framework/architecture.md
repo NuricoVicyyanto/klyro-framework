@@ -1,4 +1,4 @@
-# Klyro Architecture — v0.9.0
+# Klyro Architecture — v1.0.0
 
 ## 1. Goals
 
@@ -6,8 +6,12 @@ Klyro is an independent, modular, enterprise-oriented Python web framework with 
 convention-driven developer experience. It is built on ASGI and mature Python
 infrastructure rather than reimplementing low-level technology.
 
-Version 0.9.0 builds on the v0.8.0 full-stack architecture with:
+Version 1.0.0 builds on the v0.9.0 full-stack architecture with:
 
+- stable public API and package boundaries with compatibility tests;
+- `klyro install` and a complete documented developer workflow;
+- application-lifecycle integration, bounded-load, and reference-application tests;
+- backward-compatibility and deprecation policies;
 - indexed static-route matching with registration-order compatibility;
 - bounded request bodies, timeouts, and optional in-process concurrency limits;
 - queue worker concurrency, idempotency keys, and exponential backoff with jitter;
@@ -65,7 +69,7 @@ klyro-framework/                    uv workspace (development only)
 │   │       └── exceptions.py       Framework exception hierarchy
 │   ├── klyro-cli/                  distribution: klyro-cli, import: klyro_cli
 │   │   └── src/klyro_cli/
-│   │       ├── commands/           new, serve, route:list, make:*, migrate, db:seed
+│   │       ├── commands/           new, install, serve, route:list, make:*, migrate, db:seed
 │   │       ├── generators.py       Naming, project discovery, safe rendering
 │   │       ├── registry.py         Duplicate-safe command registry
 │   │       ├── testing.py          CLI invocation test utility
@@ -430,6 +434,7 @@ implementation. `Application` remains a plain ASGI callable.
 ## 13. CLI
 
 - `CommandRegistry` remains instance-local and duplicate-safe.
+- `klyro install` installs current project dependencies with `uv sync`, falling back to `pip install -e .`; it supports `--no-dev`, `--frozen`, and `--dry-run`.
 - `build_cli(registry)` creates isolated command sets for tests/embedders.
 - `klyro_cli.testing.invoke_cli` restores the working directory.
 - Generators locate the nearest Klyro project, validate names, compile source
@@ -559,26 +564,28 @@ No Docker is required. See
 
 ## 17. Backward Compatibility
 
-- v0.1.0–v0.6.0 constructors, methods, route registration, handler injection,
-  controller/provider/config/environment behavior, database/infrastructure/
-  security APIs, and CLI commands remain.
+- v0.1.0–v0.9.0 documented constructors, methods, route registration, handler
+  injection, controller/provider/config/environment behavior,
+  database/infrastructure/security APIs, and CLI commands remain.
+- v1.0.0 adds no new deprecations and removes no public API.
 - New `Application` parameters are keyword-only additions.
 - Flat legacy database config maps to one `default` connection.
-- Existing generated v0.2/v0.3 projects are not modified; only new projects use
-  the v0.5 skeleton with infrastructure registration and config modules.
-- Additive API: database, infrastructure, security, view, API, Vite, and testing
-  packages; resource/API-controller/view/auth generators; migration/seeding/
-  infrastructure/assets/API-docs/testing/diagnostics commands; named URL helpers,
-  route metadata, container overrides, and response subclasses.
-- Infrastructure, security, view, API, Vite, and testing integrations are additive.
-  Applications that do not use them keep their existing behavior.
+- Existing generated projects are not rewritten automatically; new projects use
+  the v1.0.0 skeleton and `klyro install`.
+- Additive API: `klyro install`, compatibility/deprecation policies, security
+  model, reference applications, lifecycle/load/public-API tests, and expanded
+  documentation.
+- Infrastructure, security, view, API, Vite, and testing integrations remain
+  additive. Applications that do not use them keep their existing behavior.
+- Policy: [backward compatibility](../compatibility/backward-compatibility.md)
+  and [deprecation](../compatibility/deprecation-policy.md).
 
 ## 18. Acceptance Verification
 
 1. `uv sync` at the workspace root.
 2. `uv run klyro new hello-world`.
-3. `uv sync` inside the generated project.
-4. `uv run klyro serve` responds with a controller-rendered landing page at `/` and JSON at `/api`.
+3. `klyro install` (or `uv sync`) inside the generated project.
+4. `klyro serve` responds with a controller-rendered landing page at `/` and JSON at `/api`.
 5. `uv run klyro make:model Note` creates `app/models/note.py`.
 6. `uv run klyro make:migration create_notes_table` creates an Alembic revision.
 7. `uv run klyro migrate` creates the schema; `migrate:status` is current.
@@ -601,6 +608,12 @@ No Docker is required. See
     configured.
 18. Bandit reports no unresolved findings; pip-audit reports no known
     vulnerabilities for third-party dependencies.
+19. `klyro install` succeeds in a generated project and the documented
+    `new → install → serve → test` workflow passes.
+20. Public API import/signature tests, application-lifecycle integration, bounded
+    concurrency load, documentation links, and reference applications pass.
+21. All nine wheels/sdists build, pass `twine check`, install into a clean virtual
+    environment, and report version `1.0.0`.
 
 ## 19. Related Guides
 

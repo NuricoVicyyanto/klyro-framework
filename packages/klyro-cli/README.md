@@ -5,6 +5,7 @@ The Klyro command-line interface, application generator, and code generators.
 ```bash
 klyro new hello-world
 cd hello-world
+klyro install
 klyro serve
 klyro route:list
 klyro make:controller Billing

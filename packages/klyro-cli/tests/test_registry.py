@@ -23,6 +23,7 @@ def test_default_registry_discovers_commands() -> None:
 
     assert registry.names == (
         "new",
+        "install",
         "serve",
         "route:list",
         "about",
@@ -64,7 +65,7 @@ def test_default_registry_discovers_commands() -> None:
         "assets:dev",
         "assets:manifest",
     )
-    assert len(registry) == 41
+    assert len(registry) == 42
     assert "new" in registry
     assert registry.get("new") is not None
     assert registry.get("missing") is None
@@ -102,6 +103,7 @@ def test_default_cli_lists_generators_and_commands() -> None:
     assert result.exit_code == 0
     for command in (
         "new",
+        "install",
         "serve",
         "route:list",
         "about",

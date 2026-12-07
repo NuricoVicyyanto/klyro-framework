@@ -30,16 +30,18 @@ project:
 klyro test --coverage --cov-fail-under 80
 ```
 
-Coverage percentages must come from an actual report. The current v0.9.0
-measured coverage is **84%** across package source trees; it is not a guarantee
-for future changes.
+Coverage percentages must come from an actual report. The v1.0.0 source-only
+measurement is **84.4%** (test files excluded). CI enforces an aggregate floor of
+**80%**; critical paths such as authentication, authorization, routing, sessions,
+and migrations are reviewed individually rather than relying on one aggregate
+number.
 
 ## GitHub Actions
 
 `.github/workflows/ci.yml` runs:
 
 - **quality**: Ruff, format, mypy, Bandit, pip-audit on Python 3.12
-- **tests**: pytest with coverage on Python 3.11 and 3.12
+- **tests**: pytest with source coverage and an 80% floor on Python 3.11 and 3.12
 - **package**: builds all workspace distributions and runs `twine check`
 
 The workflow installs `uv`, syncs the workspace, and does not require Docker or

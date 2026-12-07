@@ -1,6 +1,6 @@
 [project]
 name = "klyro-database"
-version = "0.9.0"
+version = "1.0.0"
 description = "Klyro database engine, ORM, query builder, migrations, and seeding"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -8,7 +8,7 @@ license = { text = "MIT" }
 authors = [{ name = "Klyro contributors" }]
 keywords = ["web", "framework", "asgi", "sqlalchemy", "orm", "database"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Framework :: AsyncIO",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",

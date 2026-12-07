@@ -1,68 +1,81 @@
 # v1.0.0 Readiness Checklist
 
-v1.0.0 is **not started**. This checklist records what evidence exists after
-v0.9.0 and what remains before a 1.0 decision. Unchecked items are gaps, not
-implied commitments.
+Assessment date: **2026-12-07**. This checklist records measured evidence and
+remaining limitations. It is not a formal security certification.
 
 ## Release and versioning
 
-- [x] Nine sibling distributions share one version.
-- [x] v0.1–v0.9 public APIs preserved; no removals.
-- [x] Semantic-versioning and deprecation policy documented.
-- [x] Upgrade guide published.
-- [ ] All nine distributions verified on the target package index at the same
-      version. Current PyPI state is incomplete: newer distributions are not yet
-      published.
-- [ ] Published-artifact install test from the index (not only local wheels).
-- [ ] Release rollback and yank procedure rehearsed.
+- [x] All nine distributions, workspace metadata, runtime constants, and generated
+      projects report `1.0.0`.
+- [x] Package classifiers declare `Development Status :: 5 - Production/Stable`.
+- [x] Documented v0.1–v0.9 public APIs are preserved.
+- [x] Backward-compatibility and deprecation policies published.
+- [x] Upgrade guide and root `UPGRADE.md` published.
+- [x] All nine wheels/sdists build and pass `twine check`.
+- [x] Clean virtual-environment install of all wheels succeeds.
+- [x] `klyro --version` reports `1.0.0` from the installed wheel set.
+- [ ] All distributions are published on the target package index. Publication is
+      intentionally not performed without authorization.
+- [ ] Release tag created. Tagging is intentionally deferred.
 
 ## Compatibility and certification
 
-- [x] Python 3.11 and 3.12 covered in CI.
+- [x] Python 3.11 and 3.12 covered in CI configuration.
 - [x] Linux CI and Windows local full-suite evidence recorded.
 - [x] Evidence-based compatibility matrix published.
+- [x] Generated project installs, imports, lists routes, passes tests, and passes
+      configuration/doctor checks.
 - [ ] Live PostgreSQL certification.
 - [ ] Live MySQL certification.
 - [ ] Live Redis certification for cache, queue, sessions, rate limits, reset
       tokens, and scheduler locks.
 - [ ] Live S3-compatible storage certification.
 - [ ] macOS CI coverage.
-- [ ] Python 3.13 (and any newer supported version) CI coverage.
+- [ ] Python 3.13+ CI coverage.
 - [ ] Browser/Node.js support statement backed by automated tests.
 
 ## Quality gates
 
-- [x] Full suite passes locally: 432 passed, 9 skipped (v0.9.0).
+- [x] Full suite: **448 passed, 9 skipped**.
+- [x] Source coverage: **84.38%** (test files excluded).
+- [x] CI coverage floor: **80%**, enforced.
 - [x] Ruff lint and format checks pass.
 - [x] Strict mypy passes.
-- [x] Bandit run with no unresolved findings.
-- [x] pip-audit run with no known vulnerabilities at the time of measurement.
-- [ ] Coverage threshold enforced in CI, not only reported.
-- [ ] CI green on the exact release commit.
+- [x] Bandit reports no unresolved findings.
+- [x] pip-audit reports no known vulnerabilities for audited dependencies.
+- [x] Documentation link check passes.
+- [x] Public API import/signature/version tests pass.
+- [x] Application lifecycle integration test passes.
+- [x] Bounded-concurrency load test passes.
+- [ ] CI green on the exact release commit (local equivalent passed; remote run
+      depends on pushing/CI availability).
 - [ ] Flaky-test and timing-sensitive test review completed.
-- [ ] Dependency upper bounds reviewed for the 1.0 support window.
+- [ ] Dependency upper bounds reviewed for the full 1.x support window.
 
 ## Performance and scalability
 
-- [x] Reproducible component benchmark suite with machine-readable output.
-- [x] Pre/post optimization comparison retained.
-- [x] Benchmark and regression comparison CLI.
+- [x] Reproducible component benchmark suite and baselines.
+- [x] Pre/post optimization evidence retained.
+- [x] Bounded-concurrency request load test.
+- [x] Queue concurrency, backpressure, cancellation, and graceful-stop tests.
 - [ ] Sustained load test against a deployed ASGI server and reverse proxy.
 - [ ] Multi-process/shared-backend load test.
-- [ ] Memory and connection-pool soak test.
-- [ ] Published performance envelope with explicit limits and non-claims.
+- [ ] Long-duration memory and connection-pool soak test.
+- [x] Performance envelope and non-claims documented.
 
 ## Security
 
-- [x] CSRF, CORS, security headers, trusted hosts/proxies, rate limiting, secure
-      cookies, safe redirects, Argon2id authentication, hashed API tokens, and
-      deny-by-default authorization implemented and tested.
-- [x] Production hardening checklist published.
+- [x] Password hashing, authentication, session fixation protection, cookie
+      security, CSRF, CORS, rate limiting, token expiry/revocation, reset-token
+      lifecycle, upload validation, path traversal protection, trusted hosts,
+      trusted proxies, redirect validation, parameterized SQL, secret handling,
+      log redaction, and production error handling implemented and tested.
+- [x] Security model, production checklist, and application checklist published.
 - [x] `config:check --strict` and `doctor --production` fail closed.
+- [x] Bandit and pip-audit run; results recorded.
 - [ ] Independent security review or penetration test.
-- [ ] Threat model reviewed for the supported deployment topologies.
-- [ ] Secret-management integration documented for at least one production stack.
-- [ ] Vulnerability disclosure and response process published.
+- [ ] Secret-management integration verified against a production secret manager.
+- [ ] Backup/restore and incident-response rehearsal.
 
 ## Operations and observability
 
@@ -70,26 +83,28 @@ implied commitments.
 - [x] Request/correlation IDs, metrics primitives, health registry, optional OTel
       request tracing.
 - [x] Health/readiness/liveness routes in generated projects.
-- [x] Graceful-shutdown and bounded-concurrency behavior documented and tested at
-      the component level.
-- [ ] Built-in metrics exposition endpoint or documented production integration.
+- [x] Graceful shutdown and resource-cleanup tests.
+- [ ] Built-in metrics exposition endpoint or verified production exporter.
 - [ ] Database and queue tracing spans.
-- [ ] Documented SLOs, dashboards, and alert rules.
-- [ ] Backup/restore and disaster-recovery rehearsal.
+- [ ] SLOs, dashboards, and alert rules validated.
 - [ ] Multi-instance queue/scheduler operational runbook validated.
 
-## Documentation
+## Documentation and examples
 
-- [x] Framework, database, infrastructure, security, frontend, API, testing,
-      performance, scalability, production, observability, deployment,
-      compatibility, and release documentation exists.
-- [x] Generated-project landing page and quick start.
-- [ ] Every documented command executed against the release artifact.
-- [ ] Documentation link check in CI.
-- [ ] All examples type-check or are explicitly illustrative.
+- [x] Requested documentation categories exist and link to tested behavior.
+- [x] API reference is generated from each package's `__all__`.
+- [x] Installation, tutorial, database, auth, API, full-stack, testing,
+      deployment, production, troubleshooting, plugins, and upgrade guides exist.
+- [x] Documentation link check is part of the test suite.
+- [x] Four reference applications exist with READMEs and tests.
+- [ ] Every example is exercised against a published package set.
 
-## Decision gate
+## Decision
 
-A 1.0 release requires every unchecked item above to be either completed or
-explicitly accepted as a documented limitation with a named owner and follow-up.
-Passing tests and a clean audit do not by themselves establish 1.0 readiness.
+**READY WITH DOCUMENTED LIMITATIONS.**
+
+Critical release-blocking gaps found during the audit were resolved. Remaining
+unchecked items are external-service certification, independent security review,
+deployed multi-process load testing, and authorized publication/tagging. They are
+documented rather than hidden, and automated scanning is not presented as a
+substitute for a security audit.

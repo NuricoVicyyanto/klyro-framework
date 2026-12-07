@@ -40,7 +40,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - uses: astral-sh/setup-uv@v5
       - run: uv sync
-      - run: uv run pytest --cov=packages --cov-report=term-missing --cov-report=xml
+      - run: uv run pytest --cov=packages --cov-fail-under=80 --cov-report=term-missing --cov-report=xml
       - uses: actions/upload-artifact@v4
         if: matrix.python-version == '3.12'
         with:

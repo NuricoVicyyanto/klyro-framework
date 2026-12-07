@@ -6,6 +6,7 @@
 klyro --version
 klyro about
 klyro new NAME [--path PATH]
+klyro install [--no-dev] [--frozen] [--dry-run]
 klyro serve [--host HOST] [--port PORT] [--reload] [--app MODULE:ATTR]
 klyro route:list [--app MODULE:ATTR]
 klyro make:controller NAME
@@ -49,6 +50,16 @@ klyro schedule:list
 
 All commands use Click exit codes. User-facing failures produce a non-zero exit
 code and a clear error line.
+
+## `klyro install`
+
+Installs the current project's dependencies from the nearest generated project
+root. It prefers `uv sync` and falls back to `python -m pip install -e .` when
+`uv` is unavailable.
+
+- `--no-dev` excludes the development dependency group (uv).
+- `--frozen` requires the existing lockfile (uv).
+- `--dry-run` prints the command without executing it.
 
 ## `klyro serve`
 

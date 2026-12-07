@@ -1,6 +1,6 @@
 [project]
 name = "klyro-testing"
-version = "0.9.0"
+version = "1.0.0"
 description = "Klyro testing client, database harness, factories, diagnostics, and profiling"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -8,7 +8,7 @@ license = { text = "MIT" }
 authors = [{ name = "Klyro contributors" }]
 keywords = ["web", "framework", "asgi", "testing", "pytest", "diagnostics"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Framework :: AsyncIO",
     "Framework :: Pytest",
     "License :: OSI Approved :: MIT License",

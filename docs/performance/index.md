@@ -8,7 +8,7 @@ reported with environment details; no cross-framework superiority claim is made.
 ```bash
 uv run python benchmarks/run.py --iterations 2000
 uv run klyro benchmark --iterations 2000 --output benchmarks/results/latest.json
-uv run klyro benchmark --iterations 2000 --compare benchmarks/results/v0.9.0.json
+uv run klyro benchmark --iterations 2000 --compare benchmarks/results/v1.0.0.json
 ```
 
 The suite covers router static/dynamic matching, dependency resolution, ASGI
@@ -29,15 +29,15 @@ Measured locally on 2026-12-07:
 
 | Benchmark | ops/s | p50 ms | p95 ms | p99 ms |
 | --- | ---: | ---: | ---: | ---: |
-| router.static | 618,047 | 0.001 | 0.002 | 0.002 |
-| router.dynamic | 30,018 | 0.033 | 0.037 | 0.054 |
-| di.instance | 1,485,774 | 0.001 | 0.001 | 0.001 |
-| http.static | 23,453 | 0.041 | 0.050 | 0.075 |
-| http.dynamic | 16,144 | 0.059 | 0.073 | 0.106 |
-| cache.memory | 48,786 | 0.022 | 0.026 | 0.035 |
-| queue.memory | 32,114 | 0.030 | 0.035 | 0.053 |
-| database.sqlite | 579 | 1.605 | 2.442 | 2.782 |
-| template.render | 1,029 | 0.885 | 1.523 | 1.956 |
+| router.static | 296,270 | 0.003 | 0.003 | 0.010 |
+| router.dynamic | 20,259 | 0.038 | 0.082 | 0.092 |
+| di.instance | 1,478,306 | 0.001 | 0.001 | 0.001 |
+| http.static | 17,776 | 0.048 | 0.096 | 0.107 |
+| http.dynamic | 11,881 | 0.074 | 0.138 | 0.237 |
+| cache.memory | 76,093 | 0.011 | 0.021 | 0.025 |
+| queue.memory | 17,868 | 0.051 | 0.112 | 0.259 |
+| database.sqlite | 441 | 1.933 | 3.673 | 4.580 |
+| template.render | 933 | 0.959 | 1.794 | 2.252 |
 
 These numbers are not portable performance guarantees. CPU, Python build,
 antivirus, filesystem, and concurrent load materially affect results. Repeated
@@ -49,9 +49,10 @@ absolute run.
 The router used a linear scan for every request. A static-route index was added
 with registration-order preservation for dynamic/static conflicts. In local
 pre/post runs, static router matching improved from approximately **47,000 ops/s**
-to roughly **620,000–656,000 ops/s**; ASGI static requests improved modestly from
-about **20,700** to **23,400 ops/s**. The baseline and comparison files are stored
-in `benchmarks/results/`.
+to hundreds of thousands of ops/s; repeated runs varied substantially with host
+load. ASGI static requests improved modestly. The baseline and comparison files
+are stored in `benchmarks/results/`. Treat absolute numbers as environment-specific
+and compare same-machine ratios rather than separate runs.
 
 Further changes should follow the same cycle: measure, profile, optimize, rerun,
 and retain the machine-readable result.

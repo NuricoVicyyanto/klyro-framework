@@ -27,5 +27,5 @@ def new_command(name: str, destination: Path | None) -> None:
     click.echo("")
     click.echo("Next steps:")
     click.echo(f'  cd "{target}"')
-    click.echo("  uv sync")
-    click.echo("  uv run klyro serve")
+    click.echo("  klyro install")
+    click.echo("  klyro serve")
