@@ -391,6 +391,9 @@ uv publish \
 Use the one-package-at-a-time commands in Stage 1 through Stage 4 above. Do not
 retry `klyro-testing` repeatedly before the window opens.
 
+The dated operational checklist is in
+[2026-12-09 PyPI completion](2026-12-09-pypi-completion.md).
+
 ## PyPI new-project rate limit
 
 PyPI limits creation of brand-new projects. Personal accounts have a small
