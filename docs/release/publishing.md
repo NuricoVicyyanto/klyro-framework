@@ -259,8 +259,15 @@ Upload all packages in one run for a coordinated release.
 
 ## Current v1.0.0 release status
 
-Last verified via `pypi.org/pypi/<package>/json`: **2026-12-07 04:38 UTC**.
+Last verified via `pypi.org/pypi/<package>/json`: **2026-12-08 03:02 UTC**.
 Re-check immediately before uploading; package indexes and rate limits can change.
+
+Current finding: **no 1.0.0 artifacts are visible on PyPI yet**. Public PyPI still
+reports 0.8.0 for core, database, and infrastructure, 0.6.0 for CLI, and 404 for
+the five newer distributions. If four uploads were attempted on 2026-12-07, those
+uploads did not complete on the public index. Verify the token, target index, and
+command output before retrying. Do not assume a command succeeded from its exit
+message alone.
 
 | Package | Latest on PyPI | Action for 1.0.0 |
 | --- | --- | --- |
@@ -274,25 +281,37 @@ Re-check immediately before uploading; package indexes and rate limits can chang
 | `klyro-vite` | not created (404) | create new project |
 | `klyro-testing` | not created (404) | create after another rate window or via Organization |
 
-The earlier v0.9.0 plan assumed stage 1 had not run. Fresh verification shows
-`klyro-core`, `klyro-database`, and `klyro-infrastructure` already reached 0.8.0,
-while `klyro-cli` remains at 0.6.0 and the five newer distributions are still
-absent.
+The current state is still stage 1: `klyro-core`, `klyro-database`, and
+`klyro-infrastructure` are at 0.8.0, `klyro-cli` remains at 0.6.0, and the five
+newer distributions are still absent.
 
 Do not upload `klyro-cli` 1.0.0 until its new dependencies are available. Do not
-run `uv publish dist/*`: it starts alphabetically with `klyro_api` and will hit
-the new-project rate limit.
+run `uv publish dist/*`: it starts alphabetically with `klyro_api` and can hit the
+new-project rate limit after some files have already been uploaded.
+
+Prefer one package at a time. After each upload, verify the version on PyPI
+before continuing. This avoids a partial upload state that is difficult to
+reason about.
 
 ### Stage 1 — update existing projects
+
+Upload one package at a time and verify after each command.
 
 ```bash
 uv publish \
   dist/klyro_core-1.0.0-py3-none-any.whl \
-  dist/klyro_core-1.0.0.tar.gz \
+  dist/klyro_core-1.0.0.tar.gz
+pip index versions klyro-core
+
+uv publish \
   dist/klyro_database-1.0.0-py3-none-any.whl \
-  dist/klyro_database-1.0.0.tar.gz \
+  dist/klyro_database-1.0.0.tar.gz
+pip index versions klyro-database
+
+uv publish \
   dist/klyro_infrastructure-1.0.0-py3-none-any.whl \
   dist/klyro_infrastructure-1.0.0.tar.gz
+pip index versions klyro-infrastructure
 ```
 
 Existing projects do not consume the new-project quota.
@@ -310,17 +329,28 @@ PyPI Organization.
 ```bash
 uv publish \
   dist/klyro_security-1.0.0-py3-none-any.whl \
-  dist/klyro_security-1.0.0.tar.gz \
+  dist/klyro_security-1.0.0.tar.gz
+pip index versions klyro-security
+
+uv publish \
   dist/klyro_view-1.0.0-py3-none-any.whl \
-  dist/klyro_view-1.0.0.tar.gz \
+  dist/klyro_view-1.0.0.tar.gz
+pip index versions klyro-view
+
+uv publish \
   dist/klyro_api-1.0.0-py3-none-any.whl \
-  dist/klyro_api-1.0.0.tar.gz \
+  dist/klyro_api-1.0.0.tar.gz
+pip index versions klyro-api
+
+uv publish \
   dist/klyro_vite-1.0.0-py3-none-any.whl \
   dist/klyro_vite-1.0.0.tar.gz
+pip index versions klyro-vite
 ```
 
-This creates four new projects. `klyro-view` is published after
-`klyro-security`, so its dependency is available first.
+This completes the four allowed creations. If any command returns `429`, stop
+immediately. Do not continue with the next package. `klyro-view` is uploaded
+after `klyro-security` so its dependency order is clear.
 
 ### Stage 3 — wait another window, then create `klyro-testing`
 
@@ -340,11 +370,12 @@ uv publish \
   dist/klyro_cli-1.0.0.tar.gz
 ```
 
-## Plan for 2026-12-08 (tomorrow)
+## Execution plan for 2026-12-08 (today)
 
 Target window: **2026-12-08 01:35 UTC / 08:35 WIB** based on the previous
-new-project `429`. Treat this as a verification target, not a guarantee. If PyPI
-still returns `429 Too many new projects created`, wait longer or use a PyPI
+new-project `429`. The current check is at 03:02 UTC, after that target. Treat the
+window as a verification target, not a guarantee. If PyPI still returns
+`429 Too many new projects created`, stop immediately, wait longer, or use a PyPI
 Organization.
 
 ### Phase A — verify and update existing projects
