@@ -259,26 +259,25 @@ Upload all packages in one run for a coordinated release.
 
 ## Current v1.0.0 release status
 
-Last verified via `pypi.org/pypi/<package>/json`: **2026-12-08 03:07 UTC**.
+Last verified via `pypi.org/pypi/<package>/json`: **2026-12-08 03:25 UTC**.
 Re-check immediately before uploading; package indexes and rate limits can change.
 
 Current finding:
 
-- `klyro-security`, `klyro-view`, `klyro-api`, and `klyro-vite` were created at
-  03:06 UTC on 2026-12-08 and now show version 1.0.0.
-- `klyro-testing` returned `429 Too many new projects created`. The four new
-  project slots for the current window are exhausted.
-- `klyro-core`, `klyro-database`, and `klyro-infrastructure` still show 0.8.0.
-  Their 1.0.0 updates do not consume the new-project quota and can be uploaded
-  now.
-- `klyro-cli` still shows 0.6.0 and must remain last because it depends on the
-  newer distributions.
+- PyPI now has 8 active projects: `klyro-core`, `klyro-cli`, `klyro-database`,
+  `klyro-infrastructure`, `klyro-security`, `klyro-view`, `klyro-api`, and
+  `klyro-vite`.
+- Seven projects report 1.0.0: core, database, infrastructure, security, view,
+  API, and Vite.
+- `klyro-cli` still reports 0.6.0 and must remain last.
+- `klyro-testing` is the ninth project and is still missing because the
+  new-project quota returned 429.
 
 | Package | Latest on PyPI | Action |
 | --- | --- | --- |
-| `klyro-core` | 0.8.0 | upload 1.0.0 wheel + sdist now |
-| `klyro-database` | 0.8.0 | upload 1.0.0 wheel + sdist now |
-| `klyro-infrastructure` | 0.8.0 | upload 1.0.0 wheel + sdist now |
+| `klyro-core` | 1.0.0 | complete |
+| `klyro-database` | 1.0.0 | complete |
+| `klyro-infrastructure` | 1.0.0 | complete |
 | `klyro-security` | 1.0.0 | complete |
 | `klyro-view` | 1.0.0 | complete |
 | `klyro-api` | 1.0.0 | complete |
@@ -286,8 +285,8 @@ Current finding:
 | `klyro-testing` | not created (429) | retry after 2026-12-09 03:07 UTC / 10:07 WIB, or use an Organization |
 | `klyro-cli` | 0.6.0 | publish last, after testing exists |
 
-Earliest safe retry for `klyro-testing`, based on the first new project creation
-at 03:06:22 UTC on 2026-12-08:
+The four new projects were created at approximately 03:06 UTC on 2026-12-08.
+The earliest safe retry for `klyro-testing` is:
 
 - **2026-12-09 03:07 UTC**
 - **2026-12-09 10:07 WIB**
@@ -295,8 +294,9 @@ at 03:06:22 UTC on 2026-12-08:
 If PyPI still returns 429 after that time, wait another window or use a PyPI
 Organization. Do not retry repeatedly.
 
-Do not upload `klyro-cli` 1.0.0 until its new dependencies are available. Do not
-run `uv publish dist/*`: it starts alphabetically with `klyro_api` and can hit the
+Only two actions remain: create `klyro-testing`, then publish `klyro-cli`
+1.0.0. Do not upload `klyro-cli` before `klyro-testing` exists. Do not run
+`uv publish dist/*`: it starts alphabetically with `klyro_api` and can hit the
 new-project rate limit after some files have already been uploaded.
 
 Prefer one package at a time. After each upload, verify the version on PyPI

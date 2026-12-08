@@ -3,13 +3,13 @@
 **Purpose:** Finish the Klyro 1.0.0 PyPI publication after the new-project rate
 limit blocked `klyro-testing` on 2026-12-08.
 
-**Status at the time of writing, 2026-12-08 03:07 UTC:**
+**Status at the time of writing, 2026-12-08 03:25 UTC:**
 
 | Package | PyPI state | Action |
 | --- | --- | --- |
-| `klyro-core` | 0.8.0 | upload 1.0.0 |
-| `klyro-database` | 0.8.0 | upload 1.0.0 |
-| `klyro-infrastructure` | 0.8.0 | upload 1.0.0 |
+| `klyro-core` | 1.0.0 | complete |
+| `klyro-database` | 1.0.0 | complete |
+| `klyro-infrastructure` | 1.0.0 | complete |
 | `klyro-security` | 1.0.0 | complete |
 | `klyro-view` | 1.0.0 | complete |
 | `klyro-api` | 1.0.0 | complete |
@@ -57,43 +57,27 @@ Verify dry run:
 uv publish --dry-run dist/*
 ```
 
-## 2. Upload existing projects first
+## 2. Verify the existing 1.0.0 packages
 
-These are updates to existing projects. They do not consume the new-project
-quota. Upload one package at a time and verify after each command.
+All existing 1.0.0 uploads are already complete. Verify them before creating the
+remaining new project.
 
 ```bash
-uv publish \
-  dist/klyro_core-1.0.0-py3-none-any.whl \
-  dist/klyro_core-1.0.0.tar.gz
 pip index versions klyro-core
-
-uv publish \
-  dist/klyro_database-1.0.0-py3-none-any.whl \
-  dist/klyro_database-1.0.0.tar.gz
 pip index versions klyro-database
-
-uv publish \
-  dist/klyro_infrastructure-1.0.0-py3-none-any.whl \
-  dist/klyro_infrastructure-1.0.0.tar.gz
 pip index versions klyro-infrastructure
-```
-
-Stop immediately if any command fails.
-
-## 3. Verify the four new projects
-
-```bash
 pip index versions klyro-security
 pip index versions klyro-view
 pip index versions klyro-api
 pip index versions klyro-vite
 ```
 
-All four should report `1.0.0`. If any version is missing, investigate before
-continuing.
+Expected result: every package reports `1.0.0`.
 
-## 4. Create `klyro-testing`
+Do not re-upload these files. PyPI rejects duplicate filenames for an existing
+version.
+
+## 3. Create `klyro-testing`
 
 Run this only after the retry window opens.
 
@@ -114,7 +98,7 @@ If the command returns `429`:
 4. Wait for another window or use a PyPI Organization.
 5. Record the timestamp and error in the execution log below.
 
-## 5. Publish `klyro-cli` last
+## 4. Publish `klyro-cli` last
 
 Run this only after `klyro-testing` exists at 1.0.0.
 
@@ -127,7 +111,7 @@ pip index versions klyro-cli
 
 Expected result: `klyro-cli` reports `1.0.0`.
 
-## 6. Verify all nine packages
+## 5. Verify all nine packages
 
 ```bash
 for package in \
@@ -148,7 +132,7 @@ done
 
 Every package must report `1.0.0`.
 
-## 7. Clean install verification
+## 6. Clean install verification
 
 ```bash
 python -m venv .venv-pypi-test
@@ -168,7 +152,7 @@ Expected result:
 - `klyro install` succeeds.
 - Generated-project tests pass.
 
-## 8. Post-publication documentation update
+## 7. Post-publication documentation update
 
 After all nine packages are live:
 
@@ -182,7 +166,7 @@ After all nine packages are live:
 Do not create a git tag until all nine packages are verified and tagging is
 explicitly authorized.
 
-## 9. Execution log
+## 8. Execution log
 
 Fill this table during the operation.
 
@@ -198,7 +182,7 @@ Fill this table during the operation.
 |  | `klyro-testing` |  |  |  |
 |  | `klyro-cli` |  |  |  |
 
-## 10. Stop conditions
+## 9. Stop conditions
 
 Stop the operation if any of the following occurs:
 
