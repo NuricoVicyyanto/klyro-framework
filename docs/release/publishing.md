@@ -259,31 +259,41 @@ Upload all packages in one run for a coordinated release.
 
 ## Current v1.0.0 release status
 
-Last verified via `pypi.org/pypi/<package>/json`: **2026-12-08 03:02 UTC**.
+Last verified via `pypi.org/pypi/<package>/json`: **2026-12-08 03:07 UTC**.
 Re-check immediately before uploading; package indexes and rate limits can change.
 
-Current finding: **no 1.0.0 artifacts are visible on PyPI yet**. Public PyPI still
-reports 0.8.0 for core, database, and infrastructure, 0.6.0 for CLI, and 404 for
-the five newer distributions. If four uploads were attempted on 2026-12-07, those
-uploads did not complete on the public index. Verify the token, target index, and
-command output before retrying. Do not assume a command succeeded from its exit
-message alone.
+Current finding:
 
-| Package | Latest on PyPI | Action for 1.0.0 |
+- `klyro-security`, `klyro-view`, `klyro-api`, and `klyro-vite` were created at
+  03:06 UTC on 2026-12-08 and now show version 1.0.0.
+- `klyro-testing` returned `429 Too many new projects created`. The four new
+  project slots for the current window are exhausted.
+- `klyro-core`, `klyro-database`, and `klyro-infrastructure` still show 0.8.0.
+  Their 1.0.0 updates do not consume the new-project quota and can be uploaded
+  now.
+- `klyro-cli` still shows 0.6.0 and must remain last because it depends on the
+  newer distributions.
+
+| Package | Latest on PyPI | Action |
 | --- | --- | --- |
-| `klyro-core` | 0.8.0 | upload 1.0.0 wheel + sdist |
-| `klyro-database` | 0.8.0 | upload 1.0.0 wheel + sdist |
-| `klyro-infrastructure` | 0.8.0 | upload 1.0.0 wheel + sdist |
-| `klyro-cli` | 0.6.0 | publish last, after new dependencies exist |
-| `klyro-security` | not created (404) | create new project |
-| `klyro-view` | not created (404) | create new project |
-| `klyro-api` | not created (404) | create new project |
-| `klyro-vite` | not created (404) | create new project |
-| `klyro-testing` | not created (404) | create after another rate window or via Organization |
+| `klyro-core` | 0.8.0 | upload 1.0.0 wheel + sdist now |
+| `klyro-database` | 0.8.0 | upload 1.0.0 wheel + sdist now |
+| `klyro-infrastructure` | 0.8.0 | upload 1.0.0 wheel + sdist now |
+| `klyro-security` | 1.0.0 | complete |
+| `klyro-view` | 1.0.0 | complete |
+| `klyro-api` | 1.0.0 | complete |
+| `klyro-vite` | 1.0.0 | complete |
+| `klyro-testing` | not created (429) | retry after 2026-12-09 03:07 UTC / 10:07 WIB, or use an Organization |
+| `klyro-cli` | 0.6.0 | publish last, after testing exists |
 
-The current state is still stage 1: `klyro-core`, `klyro-database`, and
-`klyro-infrastructure` are at 0.8.0, `klyro-cli` remains at 0.6.0, and the five
-newer distributions are still absent.
+Earliest safe retry for `klyro-testing`, based on the first new project creation
+at 03:06:22 UTC on 2026-12-08:
+
+- **2026-12-09 03:07 UTC**
+- **2026-12-09 10:07 WIB**
+
+If PyPI still returns 429 after that time, wait another window or use a PyPI
+Organization. Do not retry repeatedly.
 
 Do not upload `klyro-cli` 1.0.0 until its new dependencies are available. Do not
 run `uv publish dist/*`: it starts alphabetically with `klyro_api` and can hit the
@@ -370,112 +380,16 @@ uv publish \
   dist/klyro_cli-1.0.0.tar.gz
 ```
 
-## Execution plan for 2026-12-08 (today)
+## Remaining execution order
 
-Target window: **2026-12-08 01:35 UTC / 08:35 WIB** based on the previous
-new-project `429`. The current check is at 03:02 UTC, after that target. Treat the
-window as a verification target, not a guarantee. If PyPI still returns
-`429 Too many new projects created`, stop immediately, wait longer, or use a PyPI
-Organization.
+1. Upload `klyro-core`, `klyro-database`, and `klyro-infrastructure` 1.0.0 now.
+2. Verify `klyro-security`, `klyro-view`, `klyro-api`, and `klyro-vite` show 1.0.0.
+3. Retry `klyro-testing` after 2026-12-09 03:07 UTC / 10:07 WIB.
+4. Upload `klyro-cli` last.
+5. Verify all nine versions and run a clean install.
 
-### Phase A — verify and update existing projects
-
-```bash
-pip index versions klyro-core
-pip index versions klyro-cli
-pip index versions klyro-database
-pip index versions klyro-infrastructure
-```
-
-Then upload only the missing 1.0.0 files for existing projects:
-
-```bash
-uv publish \
-  dist/klyro_core-1.0.0-py3-none-any.whl \
-  dist/klyro_core-1.0.0.tar.gz \
-  dist/klyro_database-1.0.0-py3-none-any.whl \
-  dist/klyro_database-1.0.0.tar.gz \
-  dist/klyro_infrastructure-1.0.0-py3-none-any.whl \
-  dist/klyro_infrastructure-1.0.0.tar.gz
-```
-
-### Phase B — create four new projects after the window
-
-```bash
-uv publish \
-  dist/klyro_security-1.0.0-py3-none-any.whl \
-  dist/klyro_security-1.0.0.tar.gz \
-  dist/klyro_view-1.0.0-py3-none-any.whl \
-  dist/klyro_view-1.0.0.tar.gz \
-  dist/klyro_api-1.0.0-py3-none-any.whl \
-  dist/klyro_api-1.0.0.tar.gz \
-  dist/klyro_vite-1.0.0-py3-none-any.whl \
-  dist/klyro_vite-1.0.0.tar.gz
-```
-
-If the account limit is still four new projects per 24 hours, this completes the
-four allowed creations. `klyro-view` is uploaded after `klyro-security` so its
-dependency order is clear.
-
-### Phase C — `klyro-testing`
-
-Preferred: use a PyPI Organization so all five new projects can be created in one
-window.
-
-Without an Organization, wait for the next 24-hour window, then:
-
-```bash
-uv publish \
-  dist/klyro_testing-1.0.0-py3-none-any.whl \
-  dist/klyro_testing-1.0.0.tar.gz
-```
-
-### Phase D — publish `klyro-cli` last
-
-```bash
-uv publish \
-  dist/klyro_cli-1.0.0-py3-none-any.whl \
-  dist/klyro_cli-1.0.0.tar.gz
-```
-
-### Phase E — verify the release
-
-```bash
-pip index versions klyro-core
-pip index versions klyro-cli
-pip index versions klyro-database
-pip index versions klyro-infrastructure
-pip index versions klyro-security
-pip index versions klyro-view
-pip index versions klyro-api
-pip index versions klyro-vite
-pip index versions klyro-testing
-```
-
-Then install from PyPI in a clean environment and verify the generated project:
-
-```bash
-python -m venv .venv-pypi-test
-.venv-pypi-test/Scripts/activate
-pip install "klyro-cli==1.0.0"
-klyro --version
-klyro new demo-app
-cd demo-app
-klyro install
-klyro test
-```
-
-### Tomorrow checklist
-
-- [ ] Re-check all nine PyPI versions.
-- [ ] Confirm the new-project rate-limit window has passed.
-- [ ] Upload 1.0.0 for `klyro-core`, `klyro-database`, `klyro-infrastructure`.
-- [ ] Create `klyro-security`, `klyro-view`, `klyro-api`, `klyro-vite`.
-- [ ] Create `klyro-testing` after another window, or use an Organization.
-- [ ] Publish `klyro-cli` last.
-- [ ] Run `pip index versions` for all nine packages.
-- [ ] Run the clean-install and generated-project checks.
-- [ ] Tag and publish only after explicit authorization.
+Use the one-package-at-a-time commands in Stage 1 through Stage 4 above. Do not
+retry `klyro-testing` repeatedly before the window opens.
 
 ## PyPI new-project rate limit
 
