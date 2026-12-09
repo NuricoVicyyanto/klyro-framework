@@ -1,8 +1,62 @@
-# Klyro 1.0.0 Release Notes
+# Klyro Release Notes
 
 **Build Beyond Boundaries.**
 
-Klyro 1.0.0 is the first stable release: a modular, async-native Python
+## 1.1.0 - 2026-12-09
+
+Klyro 1.1.0 is a focused minor release for diagnostics, tooling integration, and
+installation reliability. It preserves the documented 1.0.0 public APIs and does
+not introduce new deprecations.
+
+### Added
+
+- `klyro doctor --json` emits a stable machine-readable report with `exit_code`
+  and a `checks` array.
+- `klyro route:list --json` emits the application path, route count, and route
+  metadata for CI and tooling integrations.
+- `CheckResult.to_dict()` and `DoctorReport.to_dict()` provide stable JSON
+  serialization for diagnostics.
+
+### Fixed
+
+- `klyro install` now installs the dependency list from `pyproject.toml` when
+  `uv` is unavailable. The previous editable-install fallback failed for
+  generated applications with a flat layout.
+- Pytest adds the repository root to `pythonpath`, so integration tests can
+  import the `examples` package in CI.
+- `coverage.xml` is ignored by Git.
+
+### Compatibility
+
+- Additive CLI options only.
+- No documented public API was removed or renamed.
+- No new deprecations.
+- Existing 1.0.0 applications can upgrade without code changes.
+
+### Verification
+
+- Full suite: 451 passed, 9 skipped.
+- Source coverage: 84.38 percent.
+- Ruff, Ruff format, and strict mypy pass.
+- 18 wheel and source distribution artifacts build and pass `twine check`.
+- Clean wheel install reports version 1.1.0.
+- Generated project installs, reports 1.1.0, and passes 13 tests.
+
+### Upgrade
+
+```bash
+uv add "klyro-core==1.1.0" "klyro-cli==1.1.0"
+uv add "klyro-database==1.1.0" "klyro-infrastructure==1.1.0"
+uv add "klyro-security==1.1.0" "klyro-view==1.1.0"
+uv add "klyro-api==1.1.0" "klyro-vite==1.1.0"
+uv add --dev "klyro-testing==1.1.0"
+klyro install
+klyro test
+```
+
+## 1.0.0 - 2026-12-07
+
+Klyro 1.0.0 was the first stable release: a modular, async-native Python
 full-stack framework built on ASGI, SQLAlchemy 2.x, Jinja2, Click, and established
 ecosystem libraries.
 
@@ -23,7 +77,7 @@ ecosystem libraries.
 - In-process ASGI testing, database isolation, factories, profiling, and CLI
   diagnostics.
 - New `klyro install` command completes the documented workflow:
-  `klyro new → klyro install → klyro serve`.
+  `klyro new -> klyro install -> klyro serve`.
 
 ## Stabilized developer workflow
 
@@ -45,7 +99,7 @@ All generated-project dependency bounds are `>=1.0.0,<2.0.0`.
 
 ## Compatibility
 
-- v0.1–v0.9 documented public APIs remain available.
+- v0.1-v0.9 documented public APIs remain available.
 - No public API removals or renames.
 - No new deprecations.
 - Package metadata now declares Production/Stable.

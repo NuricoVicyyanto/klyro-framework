@@ -98,10 +98,10 @@ def test_new_creates_complete_project(tmp_path: Path, monkeypatch: pytest.Monkey
     assert "__KLYRO_SOURCES__" not in all_text
     pyproject = (project / "pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "hello-world"' in pyproject
-    assert "klyro-database>=1.0.0" in pyproject
-    assert "klyro-view>=1.0.0" in pyproject
-    assert "klyro-api>=1.0.0" in pyproject
-    assert "klyro-vite>=1.0.0" in pyproject
+    assert "klyro-database>=1.1.0" in pyproject
+    assert "klyro-view>=1.1.0" in pyproject
+    assert "klyro-api>=1.1.0" in pyproject
+    assert "klyro-vite>=1.1.0" in pyproject
     assert "APP_NAME=hello-world" in (project / ".env.example").read_text(encoding="utf-8")
     assert "Created Klyro application" in result.output
     assert "klyro serve" in result.output

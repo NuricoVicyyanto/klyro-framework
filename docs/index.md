@@ -5,7 +5,7 @@ ASGI. It provides a convention-driven application kernel, async SQLAlchemy ORM,
 enterprise infrastructure, authentication/authorization, and Jinja2 server-side
 views.
 
-**Current release:** `1.0.0` — Build Beyond Boundaries.
+**Current release:** `1.1.0` — Build Beyond Boundaries.
 
 ## Start here
 

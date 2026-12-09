@@ -3,7 +3,7 @@
 All notable changes to Klyro are documented here. The project follows semantic
 versioning for its installable distributions.
 
-## 1.1.0 - Unreleased
+## 1.1.0 - 2026-12-09
 
 ### Added
 

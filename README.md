@@ -19,7 +19,7 @@ Designed to be installed, understood, extended, tested, deployed, and maintained
 
 ## Project status
 
-- **Current release:** 1.0.0
+- **Current release:** 1.1.0
 - **Release class:** stable
 - **Compatibility:** documented public APIs are preserved across the 1.x series
 - **Python:** CPython 3.11 and 3.12 are certified
@@ -27,7 +27,7 @@ Designed to be installed, understood, extended, tested, deployed, and maintained
 - **Security:** see [SECURITY.md](SECURITY.md)
 - **Documentation:** see [docs/index.md](docs/index.md)
 
-Klyro 1.0.0 is the first stable release. No documented v0.1 through v0.9 public
+Klyro 1.0.0 was the first stable release. Klyro 1.1.0 is the current minor release. No documented v0.1 through v0.9 public
 API was removed or renamed. New deprecations are announced before removal under
 the [deprecation policy](docs/compatibility/deprecation-policy.md).
 
@@ -129,7 +129,7 @@ the [deprecation policy](docs/compatibility/deprecation-policy.md).
 After the release is available on the package index:
 
 ```bash
-pip install "klyro-cli==1.0.0"
+pip install "klyro-cli==1.1.0"
 klyro --version
 ```
 

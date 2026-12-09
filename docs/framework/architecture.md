@@ -6,7 +6,7 @@ Klyro is an independent, modular, enterprise-oriented Python web framework with 
 convention-driven developer experience. It is built on ASGI and mature Python
 infrastructure rather than reimplementing low-level technology.
 
-Version 1.0.0 builds on the v0.9.0 full-stack architecture with:
+Version 1.1.0 builds on the v1.0.0 stable architecture with:
 
 - stable public API and package boundaries with compatibility tests;
 - `klyro install` and a complete documented developer workflow;

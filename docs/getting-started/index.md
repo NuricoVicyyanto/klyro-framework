@@ -1,6 +1,6 @@
 # Getting Started
 
-Klyro 1.0.0 requires Python 3.11 or newer. The recommended workflow uses
+Klyro 1.1.0 requires Python 3.11 or newer. The recommended workflow uses
 [uv](https://docs.astral.sh/uv/) for dependency isolation.
 
 ## Install the CLI
@@ -8,7 +8,7 @@ Klyro 1.0.0 requires Python 3.11 or newer. The recommended workflow uses
 From a package index:
 
 ```bash
-pip install "klyro-cli==1.0.0"
+pip install "klyro-cli==1.1.0"
 klyro --version
 ```
 
