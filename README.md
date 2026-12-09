@@ -13,15 +13,9 @@
 
 **Build Beyond Boundaries.**
 
-Klyro is an independent, modular, async-native Python web framework for
-professional applications, APIs, and enterprise systems. It combines a
-convention-driven developer experience with ASGI, SQLAlchemy 2.x, Jinja2, Click,
-and established Python ecosystem libraries.
+Klyro is an independent, modular, async-native Python web framework built for professional applications, APIs, and enterprise systems. It combines a convention-driven developer experience with ASGI, SQLAlchemy 2.x, Jinja2, Click, and other established libraries from the Python ecosystem.
 
-Klyro is designed to be installed, understood, extended, tested, deployed, and
-maintained. The framework does not hide incomplete features behind documentation
-claims. Optional external services are identified as optional, and performance
-or security claims are limited to measured evidence.
+Designed to be installed, understood, extended, tested, deployed, and maintained, Klyro prioritizes engineering transparency. The framework never hides incomplete features behind documentation claims, clearly labels optional external services, and limits all performance and security claims strictly to measured evidence.
 
 ## Project status
 
