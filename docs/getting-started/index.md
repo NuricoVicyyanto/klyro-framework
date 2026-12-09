@@ -15,7 +15,7 @@ klyro --version
 From a source checkout:
 
 ```bash
-git clone https://github.com/NuricoVicyyanto/klyro-framework.git
+git clone https://github.com/klyro-labs/klyro-framework.git
 cd klyro-framework
 uv sync
 uv run klyro --version
