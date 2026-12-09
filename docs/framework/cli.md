@@ -54,8 +54,9 @@ code and a clear error line.
 ## `klyro install`
 
 Installs the current project's dependencies from the nearest generated project
-root. It prefers `uv sync` and falls back to `python -m pip install -e .` when
-`uv` is unavailable.
+root. It prefers `uv sync` and falls back to installing the dependency list from
+`pyproject.toml` with `python -m pip` when `uv` is unavailable. The fallback does
+not try to build the application as a package.
 
 - `--no-dev` excludes the development dependency group (uv).
 - `--frozen` requires the existing lockfile (uv).

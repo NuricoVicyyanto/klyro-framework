@@ -12,6 +12,14 @@ versioning for its installable distributions.
 - `klyro route:list --json` emits the application path, route count, and route
   metadata for CI and tooling integrations.
 
+### Fixed
+
+- `klyro install` now falls back to installing the project dependency list from
+  `pyproject.toml` when `uv` is unavailable. The previous editable-install
+  fallback failed for generated applications with a flat layout.
+- Pytest adds the repository root to `pythonpath`, so integration tests can
+  import the `examples` package when run as a console script in CI.
+
 ## 1.0.0 — Stable release
 
 ### Added
