@@ -3,6 +3,15 @@
 All notable changes to Klyro are documented here. The project follows semantic
 versioning for its installable distributions.
 
+## 1.1.0 - Unreleased
+
+### Added
+
+- `klyro doctor --json` emits a stable machine-readable report with `exit_code`
+  and a `checks` array.
+- `klyro route:list --json` emits the application path, route count, and route
+  metadata for CI and tooling integrations.
+
 ## 1.0.0 — Stable release
 
 ### Added

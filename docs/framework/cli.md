@@ -8,7 +8,7 @@ klyro about
 klyro new NAME [--path PATH]
 klyro install [--no-dev] [--frozen] [--dry-run]
 klyro serve [--host HOST] [--port PORT] [--reload] [--app MODULE:ATTR]
-klyro route:list [--app MODULE:ATTR]
+klyro route:list [--app MODULE:ATTR] [--json]
 klyro make:controller NAME
 klyro make:service NAME
 klyro make:middleware NAME
@@ -26,7 +26,7 @@ klyro assets:dev
 klyro assets:manifest
 klyro api:docs [--title TITLE] [--version VERSION] [--output PATH]
 klyro test [--coverage] [--cov-fail-under N] [-- PYTEST_ARGS...]
-klyro doctor [--production]
+klyro doctor [--production] [--json]
 klyro config:check [--strict]
 klyro benchmark [--iterations N] [--output PATH] [--json] [--compare PATH]
 klyro db:check
@@ -77,6 +77,15 @@ or `APP_ENV` in `.env`.
 Loads the application and prints method, path, and handler in registration
 order. Controller routes appear with their bound action names. Provider
 registration runs during application import, so provider routes are included.
+
+Use `--json` for CI, dashboards, or custom tooling:
+
+```bash
+klyro route:list --json
+```
+
+The JSON payload contains `app`, `count`, and a `routes` array with `method`,
+`path`, `name`, and `handler`.
 
 ## Generators
 
@@ -171,7 +180,8 @@ See [api.md](../api/index.md).
 - `doctor` checks Python, Klyro/dependencies, environment, configuration, database,
   cache, queue, storage health/permissions, and common production warnings.
   `--production` adds strict production checks and exits non-zero on critical
-  errors.
+  errors. `--json` emits a stable machine-readable report with `exit_code` and a
+  `checks` array.
 - `config:check` validates required configuration keys without printing values.
   `--strict` applies production hardening rules and exits non-zero on critical
   errors.

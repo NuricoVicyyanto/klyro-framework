@@ -78,3 +78,34 @@ def test_route_list_reports_load_errors(project: Path) -> None:
 
     assert result.exit_code != 0
     assert "Could not import module" in result.output
+
+
+def test_route_list_json_output(project: Path) -> None:
+    import json
+
+    result = runner.invoke(cli, ["route:list", "--json"])
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["count"] == len(payload["routes"])
+    assert payload["app"] == "bootstrap.app:app"
+    assert payload["routes"]
+    first = payload["routes"][0]
+    assert {"method", "path", "name", "handler"} <= set(first)
+    assert any(route["path"] == "/health" for route in payload["routes"])
+
+
+def test_route_list_json_empty_router(project: Path) -> None:
+    import json
+
+    (project / "empty_app.py").write_text(
+        "from klyro import Application\n\napp = Application()\n",
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(cli, ["route:list", "--app", "empty_app:app", "--json"])
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["count"] == 0
+    assert payload["routes"] == []

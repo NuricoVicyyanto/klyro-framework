@@ -80,7 +80,8 @@ def test_command(coverage: bool, cov_fail_under: int | None, pytest_args: tuple[
 
 @click.command("doctor")
 @click.option("--production", is_flag=True, help="Enable strict production checks.")
-def doctor_command(production: bool) -> None:
+@click.option("--json", "as_json", is_flag=True, help="Emit a machine-readable JSON report.")
+def doctor_command(production: bool, as_json: bool) -> None:
     """Check the environment, dependencies, and configured services."""
     app: Application | None
     try:
@@ -88,7 +89,10 @@ def doctor_command(production: bool) -> None:
     except click.ClickException:
         app = None
     report = asyncio.run(Doctor(app, project_root=Path.cwd(), production=production).run())
-    click.echo(report.render())
+    if as_json:
+        click.echo(json.dumps(report.to_dict(), indent=2, sort_keys=True))
+    else:
+        click.echo(report.render())
     raise click.exceptions.Exit(report.exit_code)
 
 

@@ -73,3 +73,17 @@ def test_strict_config_and_production_doctor_fail_safely(project: Path) -> None:
     assert "Application key" in strict.output
     assert production.exit_code == 1
     assert "[FAIL] Production environment" in production.output
+
+
+def test_doctor_json_output(project: Path) -> None:
+    import json
+
+    result = invoke_cli(["doctor", "--json"], cwd=project)
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["exit_code"] == 0
+    assert payload["checks"]
+    assert {"name", "status", "message", "hint"} <= set(payload["checks"][0])
+    assert any(check["name"] == "Python" for check in payload["checks"])
+    assert "[OK]" not in result.output

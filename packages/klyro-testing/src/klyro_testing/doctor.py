@@ -36,6 +36,15 @@ class CheckResult:
     message: str
     hint: str | None = None
 
+    def to_dict(self) -> dict[str, str | None]:
+        """Return a stable, JSON-serializable representation."""
+        return {
+            "name": self.name,
+            "status": self.status,
+            "message": self.message,
+            "hint": self.hint,
+        }
+
 
 @dataclass(frozen=True, slots=True)
 class DoctorReport:
@@ -53,10 +62,17 @@ class DoctorReport:
         symbols = {"ok": "OK", "warning": "WARN", "error": "FAIL"}
         lines = [
             f"[{symbols[check.status]}] {check.name}: {check.message}"
-            + (f" — {check.hint}" if check.hint else "")
+            + (f" - {check.hint}" if check.hint else "")
             for check in self.checks
         ]
         return "\n".join(lines)
+
+    def to_dict(self) -> dict[str, object]:
+        """Return a stable, JSON-serializable report."""
+        return {
+            "exit_code": self.exit_code,
+            "checks": [check.to_dict() for check in self.checks],
+        }
 
 
 class Doctor:

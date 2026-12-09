@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,8 @@ def _handler_name(handler: Callable[..., Any]) -> str:
     show_default=True,
     help='Application import path ("module:attribute").',
 )
-def route_list_command(app_path: str) -> None:
+@click.option("--json", "as_json", is_flag=True, help="Emit a machine-readable JSON report.")
+def route_list_command(app_path: str, as_json: bool) -> None:
     """List every registered route."""
     try:
         application = load_application(app_path, Path.cwd())
@@ -35,6 +37,23 @@ def route_list_command(app_path: str) -> None:
         raise click.ClickException(str(exc)) from exc
 
     routes = application.router.routes
+    if as_json:
+        payload = {
+            "app": app_path,
+            "count": len(routes),
+            "routes": [
+                {
+                    "method": route.method,
+                    "path": route.path,
+                    "name": route.name,
+                    "handler": _handler_name(route.handler),
+                }
+                for route in routes
+            ],
+        }
+        click.echo(json.dumps(payload, indent=2, sort_keys=True))
+        return
+
     if not routes:
         click.echo("No routes registered.")
         return
