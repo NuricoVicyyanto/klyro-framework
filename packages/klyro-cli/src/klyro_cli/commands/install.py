@@ -3,6 +3,8 @@ from __future__ import annotations
 import shutil
 import subprocess  # nosec B404 - used only with an argument list and no shell
 import sys
+import tomllib
+from pathlib import Path
 
 import click
 
@@ -11,7 +13,25 @@ from klyro_cli.generators import GeneratorError, locate_project_root
 __all__ = ["install_command"]
 
 
-def _command(no_dev: bool, frozen: bool) -> list[str]:
+def _dependencies(root: Path, no_dev: bool) -> list[str]:
+    try:
+        metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise click.ClickException(f"Could not read project metadata: {exc}") from exc
+
+    project = metadata.get("project", {})
+    dependencies = [item for item in project.get("dependencies", []) if isinstance(item, str)]
+    if not no_dev:
+        groups = metadata.get("dependency-groups", {})
+        development = groups.get("dev", [])
+        if isinstance(development, list):
+            dependencies.extend(item for item in development if isinstance(item, str))
+    if not dependencies:
+        raise click.ClickException("No project dependencies were found in pyproject.toml")
+    return dependencies
+
+
+def _command(root: Path, no_dev: bool, frozen: bool) -> list[str]:
     uv = shutil.which("uv")
     if uv is not None:
         command = [uv, "sync"]
@@ -20,7 +40,7 @@ def _command(no_dev: bool, frozen: bool) -> list[str]:
         if frozen:
             command.append("--frozen")
         return command
-    command = [sys.executable, "-m", "pip", "install", "-e", "."]
+    command = [sys.executable, "-m", "pip", "install", *_dependencies(root, no_dev)]
     if frozen:
         click.echo("--frozen is ignored without uv; pip will resolve current constraints.")
     return command
@@ -37,7 +57,7 @@ def install_command(no_dev: bool, frozen: bool, dry_run: bool) -> None:
     except GeneratorError as exc:
         raise click.ClickException(str(exc)) from exc
 
-    command = _command(no_dev, frozen)
+    command = _command(root, no_dev, frozen)
     rendered = " ".join(command)
     click.echo(f"Project: {root}")
     click.echo(f"Command: {rendered}")

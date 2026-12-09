@@ -18,7 +18,10 @@ def _project(tmp_path: Path) -> Path:
     (tmp_path / "bootstrap").mkdir()
     (tmp_path / "app").mkdir()
     (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "demo"\nversion = "1.0.0"\n',
+        '[project]\nname = "demo"\nversion = "1.0.0"\n'
+        'dependencies = ["klyro-core>=1.0.0,<2.0.0"]\n'
+        "[dependency-groups]\n"
+        'dev = ["pytest>=8"]\n',
         encoding="utf-8",
     )
     (tmp_path / "bootstrap" / "app.py").write_text("app = None\n", encoding="utf-8")
@@ -81,6 +84,8 @@ def test_install_falls_back_to_pip_and_reports_failure(
     assert result.exit_code != 0
     assert calls
     assert calls[0][1:4] == ["-m", "pip", "install"]
+    assert "klyro-core>=1.0.0,<2.0.0" in calls[0]
+    assert "pytest>=8" in calls[0]
     assert "exit code 7" in result.output
 
 

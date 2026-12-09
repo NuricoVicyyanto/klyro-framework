@@ -3,6 +3,23 @@
 All notable changes to Klyro are documented here. The project follows semantic
 versioning for its installable distributions.
 
+## 1.1.0 - Unreleased
+
+### Added
+
+- `klyro doctor --json` emits a stable machine-readable report with `exit_code`
+  and a `checks` array.
+- `klyro route:list --json` emits the application path, route count, and route
+  metadata for CI and tooling integrations.
+
+### Fixed
+
+- `klyro install` now falls back to installing the project dependency list from
+  `pyproject.toml` when `uv` is unavailable. The previous editable-install
+  fallback failed for generated applications with a flat layout.
+- Pytest adds the repository root to `pythonpath`, so integration tests can
+  import the `examples` package when run as a console script in CI.
+
 ## 1.0.0 — Stable release
 
 ### Added
