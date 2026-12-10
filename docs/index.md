@@ -108,6 +108,7 @@ views.
 | [Publishing to PyPI](release/publishing.md) | Build, tokens, trusted publishing |
 | [v1.0.0 readiness](release/readiness.md) | Verification evidence and remaining limits |
 | [v1.0.0 assessment](release/v1.0.0-assessment.md) | Subsystem classification and release decision |
+| [v1.2.0 development plan](releases/v1.2.0.md) | In-progress scope, workstreams, and release checklist |
 | [CHANGELOG](../CHANGELOG.md) | Historical changes |
 | [Release notes](../RELEASE_NOTES.md) | 1.0.0 release summary |
 | [Security policy](../SECURITY.md) | Vulnerability reporting |
