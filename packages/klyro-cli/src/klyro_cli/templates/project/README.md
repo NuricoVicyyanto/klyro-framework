@@ -1,6 +1,6 @@
 # __PROJECT_NAME__
 
-A Klyro 1.0.0 application.
+A Klyro 1.1.0 application.
 
 ## Requirements
 

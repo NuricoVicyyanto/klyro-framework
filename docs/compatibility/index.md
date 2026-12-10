@@ -80,12 +80,13 @@ is certified by this repository's tests.
 
 | Release line | Status |
 | --- | --- |
-| v0.1.0–v0.9.0 public APIs | Preserved through v1.0.0; no removals or renames |
+| v0.1.0-v0.9.0 public APIs | Preserved through v1.0.0; no removals or renames |
 | v1.0.0 public APIs | Stable; additive `klyro install`, compatibility docs, and reference applications |
 | v1.0.0 | Stable release surface documented and tested |
+| v1.1.0 | Additive JSON diagnostics and install fallback fix; stable |
 
 Deprecations must be documented for at least one minor release before removal.
-v1.0.0 introduces no new deprecations.
+v1.1.0 introduces no new deprecations.
 
 ## What is explicitly not claimed
 

@@ -53,13 +53,13 @@ def test_every_public_export_is_importable() -> None:
 
 def test_all_distributions_share_the_release_version() -> None:
     root = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert root["project"]["version"] == "1.0.0"
+    assert root["project"]["version"] == "1.1.0"
 
     for distribution in PACKAGES.values():
         pyproject = tomllib.loads(
             (ROOT / "packages" / distribution / "pyproject.toml").read_text(encoding="utf-8")
         )
-        assert pyproject["project"]["version"] == "1.0.0"
+        assert pyproject["project"]["version"] == "1.1.0"
         assert "Development Status :: 5 - Production/Stable" in pyproject["project"]["classifiers"]
 
     template_text = (
@@ -73,14 +73,14 @@ def test_all_distributions_share_the_release_version() -> None:
         / "pyproject.toml"
     ).read_text(encoding="utf-8")
     template = tomllib.loads(template_text.replace("__KLYRO_SOURCES__", ""))
-    assert template["project"]["version"] == "1.0.0"
+    assert template["project"]["version"] == "1.1.0"
     for dependency in template["project"]["dependencies"]:
         if dependency.startswith("klyro-"):
-            assert ">=1.0.0,<2.0.0" in dependency
+            assert ">=1.1.0,<2.0.0" in dependency
 
     for module_name in PACKAGES:
         module = importlib.import_module(module_name)
-        assert module.__version__ == "1.0.0"
+        assert module.__version__ == "1.1.0"
 
 
 def test_core_public_signatures_remain_stable() -> None:

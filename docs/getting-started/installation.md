@@ -5,7 +5,7 @@ generation and runtime commands; it depends on the framework packages used by th
 default skeleton.
 
 ```bash
-pip install "klyro-cli==1.0.0"
+pip install "klyro-cli==1.1.0"
 ```
 
 ## Requirements
@@ -52,7 +52,7 @@ klyro --version
 klyro about
 ```
 
-The version must be `1.0.0`. If a mixed package set is installed, upgrade all
+The version must be `1.1.0`. If a mixed package set is installed, upgrade all
 Klyro distributions together.
 
 ## Next
